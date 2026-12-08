@@ -40,7 +40,7 @@ These manifests deploy the self-hosted Convex backend and a Caddy TLS proxy behi
    POSTGRES_URL="$(printf '%s' "$NEON_CONNECTION_STRING" | python3 -c 'import sys; from urllib.parse import urlsplit; u = urlsplit(sys.stdin.read().strip()); print(f"{u.scheme}://{u.netloc}")')"
    INSTANCE_SECRET="$(openssl rand -hex 32)"
    kubectl create secret generic convex-backend \
-     --namespace cobrify \
+     --namespace promos-monster \
      --from-literal=POSTGRES_URL="$POSTGRES_URL" \
      --from-literal=INSTANCE_SECRET="$INSTANCE_SECRET" \
      --from-literal=INSTANCE_NAME="convex-promos-monster"

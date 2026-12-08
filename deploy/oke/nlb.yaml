@@ -95,7 +95,7 @@ metadata:
     app.kubernetes.io/name: convex-edge
   annotations:
     oci.oraclecloud.com/load-balancer-type: "nlb"
-    oci.oraclecloud.com/reserved-ips: "164.152.245.206" # Example of External IP | Reserved IP
+    oci.oraclecloud.com/reserved-ips: "157.151.25.68" # Example of External IP | Reserved IP
     oci-network-load-balancer.oraclecloud.com/backend-policy: "THREE_TUPLE"
     oci.oraclecloud.com/security-rule-management-mode: "NSG"
     oci-network-load-balancer.oraclecloud.com/security-list-management-mode: "None"
@@ -120,7 +120,7 @@ metadata:
     app.kubernetes.io/name: convex-edge
   annotations:
     oci.oraclecloud.com/load-balancer-type: "nlb"
-    oci.oraclecloud.com/reserved-ips: "144.33.15.128" # Example of External IP | Reserved IP
+    oci.oraclecloud.com/reserved-ips: "164.152.246.46" # Example of External IP | Reserved IP
     oci-network-load-balancer.oraclecloud.com/backend-policy: "THREE_TUPLE"
     oci.oraclecloud.com/security-rule-management-mode: "NSG"
     oci-network-load-balancer.oraclecloud.com/security-list-management-mode: "None"
