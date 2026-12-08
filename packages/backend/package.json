@@ -1,0 +1,26 @@
+{
+  "name": "@promos.monster/backend",
+  "version": "1.0.0",
+  "description": "",
+  "license": "ISC",
+  "author": "",
+  "scripts": {
+    "dev": "convex dev",
+    "dev:setup": "convex dev --until-success",
+    "check-types": "tsc -p ./convex/tsconfig.json --noEmit",
+    "test": "bun test --pass-with-no-tests"
+  },
+  "dependencies": {
+    "@better-auth/expo": "catalog:",
+    "@convex-dev/better-auth": "catalog:",
+    "better-auth": "catalog:",
+    "convex": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@promos.monster/config": "workspace:*",
+    "@types/bun": "^1.4.4",
+    "@types/node": "catalog:",
+    "typescript": "^6.0.3"
+  }
+}
