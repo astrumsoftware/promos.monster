@@ -19,13 +19,12 @@
   "type": "module",
   "scripts": {
     "dev": "bun run --filter '*' dev",
-    "build": "bun run --filter '*' build",
+    "build": "bun run --filter @promos.monster/web build",
+    "test": "bun run --filter @promos.monster/core test",
     "check-types": "bun run --filter '*' check-types",
     "dev:web": "bun run --filter @promos.monster/web dev",
     "build:web": "bun run --filter @promos.monster/web build",
-    "dev:native": "bun run --filter native dev",
-    "dev:server": "bun run --filter @promos.monster/server dev"
-
+    "dev:server": "bun run --filter @promos.monster/backend dev"
   },
   "dependencies": {
     "zod": "catalog:"
