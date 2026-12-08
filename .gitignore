@@ -10,12 +10,28 @@ build
 
 # Generated files
 apps/web/src/routeTree.gen.ts
+.react-router/
+.wrangler/
 local.db
 local.db-*
 
-# Environment variables
+# Environment variables & secrets
 .env
-.env*.local
+.env.*
+!.env.example
+!**/.env.example
+.dev.vars
+.dev.vars.*
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
 
 # IDEs and editors
 .vscode/*
