@@ -1,169 +1,340 @@
 import { api } from "@promos.monster/backend/api";
-import { STORE_NAMES, type DetectedStore } from "@promos.monster/core";
-import { useMutation, useQuery } from "convex/react";
-import { Plus, Sparkles, Trash2 } from "lucide-react";
-import { useState } from "react";
-import { Badge } from "~/components/ui/badge";
-import { Button } from "~/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
-import { Input } from "~/components/ui/input";
-import { Label } from "~/components/ui/label";
+import type { Id } from "@promos.monster/backend/dataModel";
+import { useAction, useMutation, useQuery } from "convex/react";
+import { Check, Eye, Plus, Radio, Sparkles, Ticket } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router";
+import {
+  DEFAULT_COUPON_PATTERN,
+  resolveStoreCouponLinks,
+  type CouponPatternConfig,
+} from "~/components/coupons/coupon-art";
+import { CouponCard, type CouponItem } from "~/components/coupons/coupon-card";
+import { CouponCreateDrawer } from "~/components/coupons/coupon-create-drawer";
+import { CouponDispatchDrawer } from "~/components/coupons/coupon-dispatch-drawer";
+import { CouponShowcase } from "~/components/coupons/coupon-showcase";
 import { PageHeader } from "~/components/ui/page-header";
-import { Textarea } from "~/components/ui/textarea";
 
 export function meta() {
-  return [{ title: "Cupons · Admin" }];
+  return [{ title: "Radar de Cupons · Admin" }];
 }
 
 export default function AdminCouponsPage() {
   const coupons = useQuery(api.coupons.list);
+  const sources = useQuery(api.sources.list, {});
+  const channels = useQuery(api.channels.list, {});
+  const brands = useQuery(api.brands.list);
+  const operational = useQuery(api.settings.getOperational);
+  const couponConfig = useQuery(api.settings.getCouponConfig);
+
   const createCoupon = useMutation(api.coupons.create);
   const updateStatus = useMutation(api.coupons.updateStatus);
   const removeCoupon = useMutation(api.coupons.remove);
   const captureFromText = useMutation(api.coupons.captureFromText);
+  const reportExpired = useMutation(api.coupons.reportExpired);
+  const saveCouponPattern = useMutation(api.settings.saveCouponPattern);
+  const dispatchCouponToChannels = useAction(api.dispatcher.dispatchCouponToChannels);
 
-  const [code, setCode] = useState("");
-  const [store, setStore] = useState("amazon");
-  const [description, setDescription] = useState("");
+  const [createOpen, setCreateOpen] = useState(false);
+  const [dispatchCoupon, setDispatchCoupon] = useState<CouponItem | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const [showCapture, setShowCapture] = useState(false);
   const [rawCapture, setRawCapture] = useState("");
-  const [captureMsg, setCaptureMsg] = useState<string | null>(null);
+  const [capturing, setCapturing] = useState(false);
 
-  async function handleCreate(e: React.FormEvent) {
-    e.preventDefault();
-    if (!code.trim()) return;
-    await createCoupon({ code, store, description });
-    setCode("");
-    setDescription("");
-  }
+  const [showShowcase, setShowShowcase] = useState(false);
+
+  const [pattern, setPattern] = useState<CouponPatternConfig>(DEFAULT_COUPON_PATTERN);
+  const [patternLoaded, setPatternLoaded] = useState(false);
+
+  useEffect(() => {
+    if (!couponConfig?.pattern || patternLoaded) return;
+    setPattern(couponConfig.pattern);
+    setPatternLoaded(true);
+  }, [couponConfig, patternLoaded]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(null), notice.ok ? 5000 : 8000);
+    return () => clearTimeout(t);
+  }, [notice]);
+
+  const activeSourcesCount = useMemo(
+    () => (sources ?? []).filter((s) => s.active).length,
+    [sources]
+  );
+
+  const primaryBrand = useMemo(
+    () => (brands ?? []).find((b) => b.active) ?? brands?.[0] ?? null,
+    [brands]
+  );
+
+  const resolvedLinks = useMemo(
+    () => couponConfig?.resolvedLinks ?? resolveStoreCouponLinks(pattern, primaryBrand),
+    [couponConfig, pattern, primaryBrand]
+  );
+
+  const handle = primaryBrand?.handle || operational?.brandHandle || "@promosmonster";
+  const projectLogoUrl = primaryBrand?.logoUrl || operational?.logoUrl || "";
 
   async function handleCapture() {
-    if (!rawCapture.trim()) return;
-    const res = await captureFromText({ text: rawCapture });
-    setCaptureMsg(
-      res.captured
-        ? `Cupom ${res.code} (${res.store}) capturado!`
-        : res.reason || "Nenhum cupom encontrado."
-    );
-    if (res.captured) setRawCapture("");
+    if (!rawCapture.trim() || capturing) return;
+    setCapturing(true);
+    try {
+      const res = await captureFromText({ text: rawCapture });
+      setNotice({
+        ok: res.captured,
+        text: res.captured
+          ? `Cupom ${res.code} (${res.store}) capturado no Radar!`
+          : res.reason || "Nenhum cupom encontrado no texto.",
+      });
+      if (res.captured) {
+        setRawCapture("");
+        setShowCapture(false);
+      }
+    } finally {
+      setCapturing(false);
+    }
   }
+
+  async function handleSavePattern(next: CouponPatternConfig) {
+    const res = await saveCouponPattern({ pattern: next });
+    if (res.pattern) setPattern(res.pattern);
+  }
+
+  async function handleDispatch(payload: {
+    couponId: string;
+    channelIds: string[];
+    message: string;
+    imageBase64: string;
+    link: string;
+  }) {
+    const res = await dispatchCouponToChannels({
+      couponId: payload.couponId as Id<"coupons">,
+      channelIds: payload.channelIds as Id<"channels">[],
+      customMessage: payload.message,
+      imageBase64: payload.imageBase64,
+      linkCupom: payload.link,
+    });
+    const code = dispatchCoupon?.code ?? "";
+    const detail = res.simulated
+      ? `Modo teste: cupom ${code} só simulado, nada saiu nos canais.`
+      : res.ok
+        ? `Cupom ${code} enviado com arte para ${res.sent}/${res.total} canal(is)!`
+        : res.results.find((r) => !r.ok)?.detail || "Falha ao disparar cupom.";
+    setNotice({ ok: res.ok, text: detail });
+    return { ok: res.ok, detail };
+  }
+
+  function handleCopy(c: CouponItem) {
+    void navigator.clipboard?.writeText(c.code);
+    setCopiedId(c._id);
+    setTimeout(() => setCopiedId((cur) => (cur === c._id ? null : cur)), 1500);
+  }
+
+  const couponList: CouponItem[] = (coupons ?? []).map((c) => ({
+    _id: c._id,
+    code: c.code,
+    store: c.store,
+    description: c.description,
+    minValue: c.minValue,
+    status: c.status,
+    expiredReports: c.expiredReports,
+    validity: c.validity,
+  }));
 
   return (
     <div className="space-y-6">
-      <PageHeader subtitle="Cupons capturados automaticamente das fontes ou cadastrados manualmente." />
+      <PageHeader
+        subtitle="Cupons capturados automaticamente das fontes ou cadastrados manualmente, prontos para disparar com logo da loja, seu link e seu padrão de arte."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => setShowCapture((v) => !v)}
+              className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-line-strong bg-surface px-3.5 text-xs font-semibold text-ink transition hover:bg-subtle"
+            >
+              <Sparkles className="size-3.5 text-brand" />
+              <span>Capturar de texto</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowShowcase((v) => !v)}
+              className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-line-strong bg-surface px-3.5 text-xs font-semibold text-ink transition hover:bg-subtle"
+            >
+              <Eye className="size-3.5" />
+              <span>{showShowcase ? "Ocultar vitrine" : "Prévia vitrine"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCreateOpen(true)}
+              className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-action px-4 text-sm font-semibold text-action-text transition hover:bg-action-strong"
+            >
+              <Plus className="size-4" />
+              <span>Novo cupom</span>
+            </button>
+          </>
+        }
+      />
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Novo cupom manual</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleCreate} className="space-y-3">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1">
-                  <Label>Código</Label>
-                  <Input
-                    required
-                    value={code}
-                    onChange={(e) => setCode(e.target.value)}
-                    placeholder="MELI20"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label>Loja</Label>
-                  <select
-                    className="field-input"
-                    value={store}
-                    onChange={(e) => setStore(e.target.value)}
-                  >
-                    <option value="amazon">Amazon</option>
-                    <option value="mercadolivre">Mercado Livre</option>
-                    <option value="shopee">Shopee</option>
-                    <option value="aliexpress">AliExpress</option>
-                    <option value="awin">Awin</option>
-                    <option value="outra">Outra</option>
-                  </select>
-                </div>
-              </div>
-              <div className="space-y-1">
-                <Label>Descrição / Regra</Label>
-                <Input
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="R$ 20 off acima de R$ 150"
-                />
-              </div>
-              <Button type="submit" size="sm">
-                <Plus className="size-4" /> Adicionar cupom
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+      {/* Barra de status da captura automática */}
+      <div className="surface-card flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-xs">
+        <div className="flex items-center gap-2.5">
+          <Radio className={`size-4 ${activeSourcesCount > 0 ? "text-ok" : "text-ink-3"}`} />
+          <span className="text-ink-2">
+            {activeSourcesCount > 0 ? (
+              <>
+                Captura automática ativa em{" "}
+                <strong className="text-ink">{activeSourcesCount} fonte(s)</strong>. Clique em{" "}
+                <strong className="text-ink">Disparar com arte</strong> para personalizar seu
+                padrão e enviar nos canais.
+              </>
+            ) : (
+              <>
+                Nenhuma fonte ativa ainda. Ligue uma fonte em{" "}
+                <Link to="/admin/sources" className="font-semibold text-brand underline">
+                  Fontes & Espelho
+                </Link>{" "}
+                para capturar cupons automaticamente.
+              </>
+            )}
+          </span>
+        </div>
+        <span className="num text-xs font-semibold text-ink-3">
+          {couponList.length} cupom(ns)
+        </span>
+      </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Sparkles className="size-4 text-primary" />
-              Capturar de texto
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <Textarea
-              rows={3}
-              value={rawCapture}
-              onChange={(e) => setRawCapture(e.target.value)}
-              placeholder="Cole a mensagem de um grupo/canal com código de cupom..."
+      {/* Extração rápida de texto */}
+      {showCapture && (
+        <div className="surface-card space-y-3 p-5">
+          <div className="flex items-center justify-between">
+            <h2 className="flex items-center gap-2 font-display text-sm font-bold text-ink">
+              <Sparkles className="size-4 text-brand" />
+              Capturar cupom de mensagem
+            </h2>
+            <button
+              type="button"
+              onClick={() => setShowCapture(false)}
+              className="text-xs text-ink-3 hover:text-ink"
+            >
+              Fechar
+            </button>
+          </div>
+          <textarea
+            rows={3}
+            value={rawCapture}
+            onChange={(e) => setRawCapture(e.target.value)}
+            placeholder="Cole a mensagem de um grupo/canal com código de cupom (ex: Use o cupom MELI20 no Mercado Livre)..."
+            className="field-input text-xs"
+          />
+          <div className="flex justify-end">
+            <button
+              type="button"
+              disabled={capturing || !rawCapture.trim()}
+              onClick={() => void handleCapture()}
+              className="inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-action px-4 text-xs font-semibold text-action-text transition hover:bg-action-strong disabled:opacity-50"
+            >
+              <Sparkles className="size-3.5" />
+              <span>{capturing ? "Extraindo..." : "Extrair cupom"}</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {notice && (
+        <div
+          role={notice.ok ? "status" : "alert"}
+          className={`flex items-center gap-2 rounded-[12px] border px-4 py-3 text-sm font-medium ${
+            notice.ok
+              ? "border-ok/30 bg-ok-soft text-ok"
+              : "border-err/30 bg-err-soft text-err"
+          }`}
+        >
+          <Check className="size-4 shrink-0" />
+          <span>{notice.text}</span>
+        </div>
+      )}
+
+      {showShowcase && couponList.length > 0 && (
+        <CouponShowcase
+          coupons={couponList}
+          onReportExpired={async (id) => {
+            await reportExpired({ id: id as Id<"coupons"> });
+          }}
+        />
+      )}
+
+      {coupons === undefined ? (
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3" aria-busy>
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-64 animate-pulse rounded-[18px] bg-subtle" />
+          ))}
+        </div>
+      ) : couponList.length === 0 ? (
+        <div className="surface-card flex flex-col items-center justify-center p-12 text-center">
+          <Ticket className="size-8 text-ink-3" />
+          <p className="mt-3 text-sm font-semibold text-ink">Nenhum cupom no radar</p>
+          <p className="mt-1 max-w-md text-xs text-ink-3">
+            Assim que cair um cupom em uma fonte ativa — ou quando você cadastrar manualmente — ele
+            aparece aqui pronto para baixar ou disparar com a logo da loja.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {couponList.map((c) => (
+            <CouponCard
+              key={c._id}
+              coupon={c}
+              copied={copiedId === c._id}
+              onCopy={handleCopy}
+              onDispatch={(item) => setDispatchCoupon(item)}
+              onStatusChange={(id, status) =>
+                void updateStatus({ id: id as Id<"coupons">, status })
+              }
+              onRemove={(id) => void removeCoupon({ id: id as Id<"coupons"> })}
             />
-            {captureMsg && <p className="text-xs text-muted-foreground">{captureMsg}</p>}
-            <Button type="button" size="sm" variant="outline" onClick={() => void handleCapture()}>
-              Extrair cupom
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+          ))}
+        </div>
+      )}
 
-      <div className="space-y-2">
-        {coupons?.map((c) => (
-          <Card key={c._id} className="py-3">
-            <CardContent className="flex flex-col justify-between gap-3 px-4 sm:flex-row sm:items-center">
-              <div className="space-y-0.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono font-bold">{c.code}</span>
-                  <Badge variant="outline">
-                    {STORE_NAMES[(c.store as DetectedStore) || "outra"] || c.store}
-                  </Badge>
-                  {c.expiredReports > 0 && (
-                    <Badge variant="secondary">{c.expiredReports} reporte(s)</Badge>
-                  )}
-                </div>
-                <p className="text-xs text-muted-foreground">{c.description}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <select
-                  className="field-input !min-h-9 !w-auto !py-1.5 text-xs"
-                  value={c.status}
-                  onChange={(e) =>
-                    void updateStatus({
-                      id: c._id,
-                      status: e.target.value as "active" | "ending" | "expired",
-                    })
-                  }
-                >
-                  <option value="active">Ativo</option>
-                  <option value="ending">Acabando</option>
-                  <option value="expired">Expirado</option>
-                </select>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  onClick={() => void removeCoupon({ id: c._id })}
-                >
-                  <Trash2 className="size-4 text-destructive" />
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+      <CouponCreateDrawer
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        onCreate={async (payload) => {
+          await createCoupon({
+            brandId: primaryBrand?._id,
+            code: payload.code,
+            store: payload.store,
+            description: payload.description,
+            minValue: payload.minValue,
+            validity: payload.validity,
+          });
+          setNotice({ ok: true, text: `Cupom ${payload.code} adicionado ao Radar.` });
+        }}
+      />
+
+      <CouponDispatchDrawer
+        coupon={dispatchCoupon}
+        pattern={pattern}
+        resolvedLinks={resolvedLinks}
+        handle={handle}
+        projectLogoUrl={projectLogoUrl}
+        channels={(channels ?? []).map((c) => ({
+          _id: c._id,
+          name: c.name,
+          provider: c.provider,
+          active: c.active,
+          mode: c.mode,
+        }))}
+        canDispatchToBackend={true}
+        onChangePattern={setPattern}
+        onSavePattern={handleSavePattern}
+        onDispatch={handleDispatch}
+        onClose={() => setDispatchCoupon(null)}
+      />
     </div>
   );
 }
