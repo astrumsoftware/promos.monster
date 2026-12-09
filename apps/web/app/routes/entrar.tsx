@@ -1,21 +1,19 @@
 import { api } from "@promos.monster/backend/api";
-import { useMutation } from "convex/react";
-import { useState } from "react";
+import { useConvexAuth, useMutation } from "convex/react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import { Button } from "~/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
-import { Input } from "~/components/ui/input";
-import { Label } from "~/components/ui/label";
-import { Separator } from "~/components/ui/separator";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
-import { authClient } from "~/lib/auth-client";
+import "~/auth.css";
+import { AuthShell } from "~/components/auth/auth-shell";
+import { useAuthClient } from "~/lib/auth-client";
 
 export function meta() {
   return [{ title: "Entrar · Promos Monster" }];
 }
 
-export default function EntrarPage() {
+export default function LoginPage() {
   const navigate = useNavigate();
+  const authClient = useAuthClient();
+  const { isAuthenticated } = useConvexAuth();
   const ensureProfile = useMutation(api.users.ensureProfile);
 
   const [tab, setTab] = useState<"signin" | "signup">("signin");
@@ -23,7 +21,43 @@ export default function EntrarPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [awaitingAuth, setAwaitingAuth] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const ensuringRef = useRef(false);
+
+  useEffect(() => {
+    if (!isAuthenticated || ensuringRef.current) return;
+    ensuringRef.current = true;
+    setLoading(true);
+    let cancelled = false;
+
+    void ensureProfile()
+      .then((profile) => {
+        if (cancelled) return;
+        navigate(profile?.role === "admin" ? "/admin" : "/rastrear", { replace: true });
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        ensuringRef.current = false;
+        setAwaitingAuth(false);
+        setLoading(false);
+        setError(err instanceof Error ? err.message : "Erro ao carregar perfil após login.");
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, ensureProfile, navigate]);
+
+  useEffect(() => {
+    if (!awaitingAuth || isAuthenticated) return;
+    const timer = window.setTimeout(() => {
+      setAwaitingAuth(false);
+      setLoading(false);
+      setError("Sessão autenticada, mas não foi possível sincronizar com o servidor. Tente novamente.");
+    }, 10000);
+    return () => window.clearTimeout(timer);
+  }, [awaitingAuth, isAuthenticated]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -37,14 +71,14 @@ export default function EntrarPage() {
 
       if (res.error) {
         setError(res.error.message || "Falha ao autenticar.");
+        setLoading(false);
         return;
       }
 
-      const profile = await ensureProfile();
-      navigate(profile?.role === "admin" ? "/admin" : "/rastrear");
+      authClient.updateSession();
+      setAwaitingAuth(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro inesperado ao autenticar.");
-    } finally {
       setLoading(false);
     }
   }
@@ -64,111 +98,122 @@ export default function EntrarPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-md flex-col justify-center py-8">
-      <Card>
-        <CardHeader>
-          <CardTitle>Acessar sua conta</CardTitle>
-          <CardDescription>
-            Entre para monitorar links de produtos e receber alertas de categorias.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <Tabs value={tab} onValueChange={(v) => setTab(v as "signin" | "signup")}>
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="signin">Entrar</TabsTrigger>
-              <TabsTrigger value="signup">Criar conta</TabsTrigger>
-            </TabsList>
+    <AuthShell
+      title={tab === "signin" ? "Bom te ver de novo" : "Crie sua conta"}
+      subtitle={
+        tab === "signin"
+          ? "Suas fontes e alertas continuam ativos na nuvem enquanto você esteve fora."
+          : "Monitore produtos, assine categorias e receba quedas de preço em tempo real."
+      }
+    >
+      <div className="mb-5 grid grid-cols-2 gap-1 rounded-[12px] border border-[color:var(--auth-line)] bg-[color:var(--auth-showcase)] p-1">
+        <button
+          type="button"
+          onClick={() => {
+            setTab("signin");
+            setError(null);
+          }}
+          className={`h-9 rounded-[9px] text-sm font-semibold transition ${
+            tab === "signin"
+              ? "bg-[color:var(--auth-surface)] text-[color:var(--auth-ink)] shadow-xs"
+              : "text-[color:var(--auth-ink-2)] hover:text-[color:var(--auth-ink)]"
+          }`}
+        >
+          Entrar
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setTab("signup");
+            setError(null);
+          }}
+          className={`h-9 rounded-[9px] text-sm font-semibold transition ${
+            tab === "signup"
+              ? "bg-[color:var(--auth-surface)] text-[color:var(--auth-ink)] shadow-xs"
+              : "text-[color:var(--auth-ink-2)] hover:text-[color:var(--auth-ink)]"
+          }`}
+        >
+          Criar conta
+        </button>
+      </div>
 
-            <TabsContent value="signin" className="pt-4">
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="signin-email">E-mail</Label>
-                  <Input
-                    id="signin-email"
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="voce@exemplo.com"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="signin-password">Senha</Label>
-                  <Input
-                    id="signin-password"
-                    type="password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
-                </div>
-                {error && <p className="text-sm text-destructive">{error}</p>}
-                <Button type="submit" className="w-full" disabled={loading}>
-                  {loading ? "Entrando..." : "Entrar"}
-                </Button>
-              </form>
-            </TabsContent>
+      <form onSubmit={handleSubmit} className="auth-form">
+        {error && (
+          <p className="auth-alert auth-alert--error" role="alert">
+            {error}
+          </p>
+        )}
 
-            <TabsContent value="signup" className="pt-4">
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="signup-name">Nome</Label>
-                  <Input
-                    id="signup-name"
-                    type="text"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Seu nome"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="signup-email">E-mail</Label>
-                  <Input
-                    id="signup-email"
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="voce@exemplo.com"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="signup-password">Senha</Label>
-                  <Input
-                    id="signup-password"
-                    type="password"
-                    required
-                    minLength={8}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
-                </div>
-                {error && <p className="text-sm text-destructive">{error}</p>}
-                <Button type="submit" className="w-full" disabled={loading}>
-                  {loading ? "Criando conta..." : "Criar conta"}
-                </Button>
-              </form>
-            </TabsContent>
-          </Tabs>
+        {tab === "signup" && (
+          <label className="auth-field">
+            <span className="auth-label">Nome</span>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="auth-input"
+              autoComplete="name"
+              placeholder="Seu nome"
+              required
+            />
+          </label>
+        )}
 
-          <div className="relative flex items-center py-2">
-            <Separator className="flex-1" />
-            <span className="px-3 text-xs uppercase text-muted-foreground">ou</span>
-            <Separator className="flex-1" />
-          </div>
+        <label className="auth-field">
+          <span className="auth-label">E-mail</span>
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="auth-input"
+            autoComplete="email"
+            placeholder="voce@exemplo.com"
+            required
+            autoFocus
+          />
+        </label>
 
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full"
-            disabled={loading}
-            onClick={() => void handleGoogleSignIn()}
-          >
-            Continuar com Google
-          </Button>
-        </CardContent>
-      </Card>
-    </div>
+        <label className="auth-field">
+          <span className="auth-label">Senha</span>
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="auth-input"
+            autoComplete={tab === "signin" ? "current-password" : "new-password"}
+            minLength={tab === "signup" ? 8 : undefined}
+            required
+          />
+          {tab === "signup" && <span className="auth-hint">Mínimo de 8 caracteres.</span>}
+        </label>
+
+        <button type="submit" disabled={loading} className="auth-submit">
+          {loading
+            ? tab === "signin"
+              ? "Entrando..."
+              : "Criando conta..."
+            : tab === "signin"
+              ? "Entrar no painel"
+              : "Criar minha conta"}
+        </button>
+
+        <div className="relative my-1 flex items-center py-1">
+          <span className="h-px flex-1 bg-[color:var(--auth-line)]" />
+          <span className="px-3 text-[11px] font-bold uppercase tracking-wider text-[color:var(--auth-ink-3)]">
+            ou
+          </span>
+          <span className="h-px flex-1 bg-[color:var(--auth-line)]" />
+        </div>
+
+        <button
+          type="button"
+          disabled={loading}
+          onClick={() => void handleGoogleSignIn()}
+          className="inline-flex min-h-[46px] w-full items-center justify-center rounded-[12px] border-[1.5px] border-[color:var(--auth-line)] bg-[color:var(--auth-surface)] px-4 text-sm font-semibold text-[color:var(--auth-ink)] transition hover:border-[color:var(--auth-ink-3)] disabled:opacity-60"
+        >
+          Continuar com Google
+        </button>
+      </form>
+    </AuthShell>
   );
 }

@@ -9,13 +9,14 @@ import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
+import { PageHeader } from "~/components/ui/page-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 
 export function meta() {
   return [{ title: "Esteira & Fila · Admin" }];
 }
 
-export default function AdminFilaPage() {
+export default function AdminQueuePage() {
   const channels = useQuery(api.channels.list, {});
   const summary = useQuery(api.channels.getSummary, {});
   const [selectedId, setSelectedId] = useState<string>("");
@@ -55,12 +56,7 @@ export default function AdminFilaPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Esteira &amp; Fila de Envios</h1>
-        <p className="text-sm text-muted-foreground">
-          Triagem por canal (Telegram &amp; Buffer). Ajuste nichos, lojas e envio automático.
-        </p>
-      </div>
+      <PageHeader subtitle="Triagem por canal (Telegram & Buffer). Ajuste nichos, lojas e envio automático." />
 
       {!channels || channels.length === 0 ? (
         <Card>

@@ -2,24 +2,24 @@ import { index, layout, prefix, route, type RouteConfig } from "@react-router/de
 
 export default [
   route("bio", "routes/bio.tsx"),
+  route("entrar", "routes/entrar.tsx"),
   layout("layouts/public.tsx", [
     index("routes/home.tsx"),
-    route("entrar", "routes/entrar.tsx"),
     route("rastrear", "routes/rastrear.tsx"),
   ]),
   ...prefix("admin", [
     layout("layouts/admin.tsx", [
       index("routes/admin/index.tsx"),
-      route("fila", "routes/admin/fila.tsx"),
-      route("ofertas", "routes/admin/ofertas.tsx"),
-      route("fontes", "routes/admin/fontes.tsx"),
-      route("conexoes", "routes/admin/conexoes.tsx"),
-      route("redes", "routes/admin/redes.tsx"),
-      route("cupons", "routes/admin/cupons.tsx"),
+      route("queue", "routes/admin/queue.tsx"),
+      route("offers", "routes/admin/offers.tsx"),
+      route("sources", "routes/admin/sources.tsx"),
+      route("connections", "routes/admin/connections.tsx"),
+      route("social", "routes/admin/social.tsx"),
+      route("coupons", "routes/admin/coupons.tsx"),
       route("monitor", "routes/admin/monitor.tsx"),
       route("crm", "routes/admin/crm.tsx"),
-      route("marcas", "routes/admin/marcas.tsx"),
-      route("rastreamento", "routes/admin/rastreamento.tsx"),
+      route("brands", "routes/admin/brands.tsx"),
+      route("tracking", "routes/admin/tracking.tsx"),
     ]),
   ]),
 ] satisfies RouteConfig;

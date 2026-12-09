@@ -8,6 +8,7 @@ import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
 import { Label } from "~/components/ui/label";
+import { PageHeader } from "~/components/ui/page-header";
 import { Tabs, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { Textarea } from "~/components/ui/textarea";
 
@@ -17,7 +18,7 @@ export function meta() {
 
 type OfferStatus = "new" | "approved" | "sent" | "discarded";
 
-export default function AdminOfertasPage() {
+export default function AdminOffersPage() {
   const brands = useQuery(api.brands.list);
   const [statusTab, setStatusTab] = useState<OfferStatus>("new");
   const offers = useQuery(api.offers.list, { status: statusTab, limit: 100 });
@@ -49,12 +50,7 @@ export default function AdminOfertasPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Ofertas &amp; Cola Rápida</h1>
-        <p className="text-sm text-muted-foreground">
-          Cole uma mensagem ou link para desencurtar, aplicar sua tag de afiliado e enviar para a esteira.
-        </p>
-      </div>
+      <PageHeader subtitle="Cole uma mensagem ou link para desencurtar, aplicar sua tag de afiliado e enviar para a esteira." />
 
       <Card>
         <CardHeader>
@@ -71,7 +67,7 @@ export default function AdminOfertasPage() {
             <div className="space-y-1.5">
               <Label>Marca</Label>
               <select
-                className="border-input bg-background h-9 w-full rounded-md border px-3 text-sm"
+                className="field-input"
                 value={activeBrandId}
                 onChange={(e) => setBrandId(e.target.value)}
               >

@@ -3,6 +3,7 @@ import { useQuery } from "convex/react";
 import { Bell, Users } from "lucide-react";
 import { Badge } from "~/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
+import { PageHeader } from "~/components/ui/page-header";
 
 export function meta() {
   return [{ title: "CRM & Alertas · Admin" }];
@@ -14,12 +15,7 @@ export default function AdminCrmPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">CRM &amp; Alertas de Usuários</h1>
-        <p className="text-sm text-muted-foreground">
-          Assinantes Web e Telegram Bot com monitoramentos de preço e categorias assinadas.
-        </p>
-      </div>
+      <PageHeader subtitle="Assinantes Web e Telegram Bot com monitoramentos de preço e categorias assinadas." />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>

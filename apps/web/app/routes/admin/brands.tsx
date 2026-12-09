@@ -9,13 +9,14 @@ import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
+import { PageHeader } from "~/components/ui/page-header";
 import { Textarea } from "~/components/ui/textarea";
 
 export function meta() {
   return [{ title: "Marcas & Afiliados · Admin" }];
 }
 
-export default function AdminMarcasPage() {
+export default function AdminBrandsPage() {
   const brands = useQuery(api.brands.list);
   const settings = useQuery(api.settings.getOperational);
   const createBrand = useMutation(api.brands.create);
@@ -116,17 +117,14 @@ export default function AdminMarcasPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Marcas &amp; Afiliados</h1>
-          <p className="text-sm text-muted-foreground">
-            Cada marca tem suas próprias tags de comissão, faixa de preço e template de mensagem.
-          </p>
-        </div>
-        {brands && brands.length === 0 && (
-          <Button onClick={() => void seedDefault()}>Criar marca padrão</Button>
-        )}
-      </div>
+      <PageHeader
+        subtitle="Cada marca tem suas próprias tags de comissão, faixa de preço e template de mensagem."
+        actions={
+          brands && brands.length === 0 ? (
+            <Button onClick={() => void seedDefault()}>Criar marca padrão</Button>
+          ) : undefined
+        }
+      />
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card>

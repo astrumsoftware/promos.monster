@@ -1,72 +1,112 @@
 import { api } from "@promos.monster/backend/api";
-import { useQuery } from "convex/react";
-import {
-  Activity,
-  BarChart3,
-  Bot,
-  Building2,
-  Flame,
-  Layers,
-  ListChecks,
-  Rss,
-  Share2,
-  Tag,
-  TicketPercent,
-  Users,
-} from "lucide-react";
-import { Link, NavLink, Outlet } from "react-router";
-import { Badge } from "~/components/ui/badge";
-import { Button } from "~/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
+import { isValidTag } from "@promos.monster/core";
+import { useConvexAuth, useQuery } from "convex/react";
+import { Link, Outlet, useNavigate } from "react-router";
+import { Sidebar } from "~/components/layout/sidebar";
+import { TopBar } from "~/components/layout/top-bar";
+import { AvatarLogo } from "~/components/ui/avatar-logo";
+import { useAuthClient } from "~/lib/auth-client";
 
-const NAV_ITEMS = [
-  { to: "/admin", label: "Visão Geral", icon: LayoutIconFallback, end: true },
-  { to: "/admin/fila", label: "Esteira / Fila", icon: ListChecks },
-  { to: "/admin/ofertas", label: "Ofertas", icon: Tag },
-  { to: "/admin/fontes", label: "Fontes", icon: Rss },
-  { to: "/admin/conexoes", label: "Conexões Telegram", icon: Bot },
-  { to: "/admin/redes", label: "Redes (Buffer)", icon: Share2 },
-  { to: "/admin/cupons", label: "Cupons", icon: TicketPercent },
-  { to: "/admin/monitor", label: "Monitor de Preços", icon: Activity },
-  { to: "/admin/crm", label: "CRM & Alertas", icon: Users },
-  { to: "/admin/marcas", label: "Marcas & Afiliados", icon: Building2 },
-  { to: "/admin/rastreamento", label: "Rastreamento", icon: BarChart3 },
-];
+function AdminShell({
+  adminEmail,
+  onSignOut,
+}: {
+  adminEmail: string;
+  onSignOut: () => void;
+}) {
+  const offers = useQuery(api.offers.list, { limit: 100 });
+  const channels = useQuery(api.channels.list, {});
+  const sources = useQuery(api.sources.list, {});
+  const settings = useQuery(api.settings.getOperational);
+  const monitors = useQuery(api.monitors.listAllMonitors);
+  const brands = useQuery(api.brands.list);
 
-function LayoutIconFallback({ className }: { className?: string }) {
-  return <Layers className={className} />;
+  const pendingOffers = (offers ?? []).filter((o) => o.status === "new" || o.status === "approved").length;
+  const monitorsHit = (monitors ?? []).filter((m) => m.status === "target_hit").length;
+
+  const firstBrand = brands?.[0];
+  const hasRealTag = Boolean(
+    firstBrand &&
+      (isValidTag(firstBrand.amazonTag) ||
+        isValidTag(firstBrand.shopeeId) ||
+        isValidTag(firstBrand.mercadolivreTag) ||
+        isValidTag(firstBrand.aliexpressId) ||
+        isValidTag(firstBrand.awinId))
+  );
+
+  const health = {
+    telegram: (channels ?? []).some((c) => c.provider === "telegram" && c.active),
+    social: (channels ?? []).some((c) => c.provider === "buffer" && c.active),
+    sources: (sources ?? []).some((s) => s.active),
+    vitrine: (offers ?? []).some((o) => o.status === "approved" || o.status === "sent"),
+  };
+
+  return (
+    <div className="min-h-[100svh]">
+      <Sidebar
+        pendingOffers={pendingOffers}
+        health={health}
+        testMode={Boolean(settings?.testMode)}
+        hasRealTag={hasRealTag}
+        operationName={settings?.vitrineName || "Promos Monster"}
+        monitorsHit={monitorsHit}
+        brandHandle={settings?.brandHandle || "@promosmonster"}
+        logoUrl={settings?.logoUrl || ""}
+        adminEmail={adminEmail}
+        onSignOut={onSignOut}
+      />
+      <div className="admin-content">
+        <main className="page-enter mx-auto w-full max-w-[1200px] px-4 pb-20 pt-5 sm:px-10 sm:pt-7">
+          <TopBar pendingOffers={pendingOffers} />
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
 }
 
 export default function AdminLayout() {
-  const viewer = useQuery(api.users.viewer);
+  const { isLoading: authLoading, isAuthenticated } = useConvexAuth();
+  const viewer = useQuery(api.users.viewer, isAuthenticated ? {} : "skip");
+  const authClient = useAuthClient();
+  const navigate = useNavigate();
 
-  if (viewer === undefined) {
+  async function handleSignOut() {
+    await authClient.signOut();
+    navigate("/entrar");
+  }
+
+  if (authLoading || (isAuthenticated && viewer === undefined)) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
-        Carregando painel administrativo...
+      <div className="flex min-h-screen items-center justify-center p-6">
+        <div className="surface-card flex items-center gap-3 px-6 py-4">
+          <AvatarLogo size={30} mood="working" />
+          <p className="text-sm font-medium text-ink-2" role="status">
+            Carregando painel…
+          </p>
+        </div>
       </div>
     );
   }
 
-  if (!viewer) {
+  if (!isAuthenticated || !viewer) {
     return (
       <div className="mx-auto flex min-h-screen max-w-md items-center justify-center p-4">
-        <Card className="w-full">
-          <CardHeader>
-            <CardTitle>Acesso restrito</CardTitle>
-            <CardDescription>
-              Entre com uma conta de administrador para acessar o painel.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex gap-2">
-            <Button asChild>
-              <Link to="/entrar">Entrar</Link>
-            </Button>
-            <Button variant="outline" asChild>
-              <Link to="/">Voltar à Vitrine</Link>
-            </Button>
-          </CardContent>
-        </Card>
+        <div className="surface-card w-full p-7">
+          <p className="eyebrow mb-3">Acesso restrito</p>
+          <h1 className="font-display text-2xl font-bold text-ink">Entrar no painel</h1>
+          <p className="mt-2 text-sm text-ink-2">
+            Entre com uma conta de administrador para operar marcas, fontes e a esteira.
+          </p>
+          <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
+            <Link to="/entrar" className="btn-primary flex-1">
+              Entrar
+            </Link>
+            <Link to="/" className="btn-secondary flex-1">
+              Voltar à Vitrine
+            </Link>
+          </div>
+        </div>
       </div>
     );
   }
@@ -74,83 +114,24 @@ export default function AdminLayout() {
   if (viewer.role !== "admin") {
     return (
       <div className="mx-auto flex min-h-screen max-w-md items-center justify-center p-4">
-        <Card className="w-full">
-          <CardHeader>
-            <CardTitle>Permissão insuficiente</CardTitle>
-            <CardDescription>
-              Sua conta ({viewer.email}) não possui perfil de administrador.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex gap-2">
-            <Button variant="outline" asChild>
-              <Link to="/rastrear">Ir para Meus Alertas</Link>
-            </Button>
-            <Button variant="ghost" asChild>
-              <Link to="/">Vitrine</Link>
-            </Button>
-          </CardContent>
-        </Card>
+        <div className="surface-card w-full p-7">
+          <p className="eyebrow mb-3">Permissão insuficiente</p>
+          <h1 className="font-display text-2xl font-bold text-ink">Conta sem acesso admin</h1>
+          <p className="mt-2 text-sm text-ink-2">
+            A conta <span className="font-semibold text-ink">{viewer.email}</span> não opera o painel. Seus alertas de preço ficam em Rastrear.
+          </p>
+          <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
+            <Link to="/rastrear" className="btn-primary flex-1">
+              Meus alertas
+            </Link>
+            <Link to="/" className="btn-secondary flex-1">
+              Vitrine
+            </Link>
+          </div>
+        </div>
       </div>
     );
   }
 
-  return (
-    <div className="flex min-h-screen bg-muted/20 text-foreground">
-      <aside className="hidden w-64 shrink-0 border-r bg-background md:flex md:flex-col">
-        <div className="flex h-16 items-center justify-between border-b px-4">
-          <Link to="/admin" className="flex items-center gap-2 font-bold">
-            <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <Flame className="size-4" />
-            </span>
-            <span>Promos Admin</span>
-          </Link>
-          <Badge variant="secondary">Sem WhatsApp</Badge>
-        </div>
-
-        <nav className="flex-1 space-y-1 p-3">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) =>
-                  `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                    isActive
-                      ? "bg-primary/10 text-primary"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                  }`
-                }
-              >
-                <Icon className="size-4 shrink-0" />
-                {item.label}
-              </NavLink>
-            );
-          })}
-        </nav>
-
-        <div className="border-t p-3">
-          <Button variant="outline" size="sm" className="w-full" asChild>
-            <Link to="/">Ver Vitrine Pública</Link>
-          </Button>
-        </div>
-      </aside>
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 items-center justify-between border-b bg-background px-6">
-          <div className="text-sm text-muted-foreground">
-            Operação multi-marca · Telegram &amp; Buffer
-          </div>
-          <div className="flex items-center gap-3 text-xs text-muted-foreground">
-            <span>{viewer.email}</span>
-          </div>
-        </header>
-
-        <main className="mx-auto w-full max-w-6xl flex-1 p-6">
-          <Outlet />
-        </main>
-      </div>
-    </div>
-  );
+  return <AdminShell adminEmail={viewer.email} onSignOut={() => void handleSignOut()} />;
 }

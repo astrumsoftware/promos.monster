@@ -8,13 +8,14 @@ import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
+import { PageHeader } from "~/components/ui/page-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 
 export function meta() {
   return [{ title: "Redes (Buffer) & Arte · Admin" }];
 }
 
-export default function AdminRedesPage() {
+export default function AdminSocialPage() {
   const brands = useQuery(api.brands.list);
   const accounts = useQuery(api.channels.listBufferAccounts);
   const allChannels = useQuery(api.channels.list, {});
@@ -154,12 +155,7 @@ export default function AdminRedesPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Redes Sociais (Buffer) &amp; Arte</h1>
-        <p className="text-sm text-muted-foreground">
-          Instagram Stories, X, Threads, Bluesky, Mastodon, Facebook e LinkedIn via Buffer API.
-        </p>
-      </div>
+      <PageHeader subtitle="Instagram Stories, X, Threads, Bluesky, Mastodon, Facebook e LinkedIn via Buffer API." />
 
       <Tabs defaultValue="accounts" className="space-y-4">
         <TabsList>
@@ -241,7 +237,7 @@ export default function AdminRedesPage() {
               <div className="max-w-xs space-y-1">
                 <Label>Marca destino</Label>
                 <select
-                  className="border-input bg-background h-9 w-full rounded-md border px-3 text-sm"
+                  className="field-input"
                   value={activeBrandId}
                   onChange={(e) => setBrandId(e.target.value)}
                 >
@@ -302,7 +298,7 @@ export default function AdminRedesPage() {
                 <div className="space-y-1.5">
                   <Label>Nível</Label>
                   <select
-                    className="border-input bg-background h-9 w-full rounded-md border px-3 text-sm"
+                    className="field-input"
                     value={level}
                     onChange={(e) => setLevel(e.target.value as any)}
                   >
@@ -368,7 +364,7 @@ export default function AdminRedesPage() {
                     <div className="space-y-1.5">
                       <Label>Layout</Label>
                       <select
-                        className="border-input bg-background h-9 w-full rounded-md border px-3 text-sm"
+                        className="field-input"
                         value={storyLayout}
                         onChange={(e) => setStoryLayout(e.target.value as any)}
                       >
@@ -380,7 +376,7 @@ export default function AdminRedesPage() {
                     <div className="space-y-1.5">
                       <Label>Tema</Label>
                       <select
-                        className="border-input bg-background h-9 w-full rounded-md border px-3 text-sm"
+                        className="field-input"
                         value={storyTheme}
                         onChange={(e) => setStoryTheme(e.target.value as any)}
                       >

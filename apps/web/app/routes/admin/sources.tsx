@@ -8,13 +8,14 @@ import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
+import { PageHeader } from "~/components/ui/page-header";
 import { Switch } from "~/components/ui/switch";
 
 export function meta() {
   return [{ title: "Fontes · Admin" }];
 }
 
-export default function AdminFontesPage() {
+export default function AdminSourcesPage() {
   const brands = useQuery(api.brands.list);
   const sources = useQuery(api.sources.list, {});
 
@@ -65,19 +66,16 @@ export default function AdminFontesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Fontes de Coleta</h1>
-          <p className="text-sm text-muted-foreground">
-            Promobit, Pechinchou, Awin, feeds RSS e canais públicos do Telegram (t.me/s/).
-          </p>
-        </div>
-        {activeBrandId && (
-          <Button variant="outline" onClick={() => void seedDefaults({ brandId: activeBrandId })}>
-            <Download className="size-4" /> Carregar fontes padrão
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        subtitle="Promobit, Pechinchou, Awin, feeds RSS e canais públicos do Telegram (t.me/s/)."
+        actions={
+          activeBrandId ? (
+            <Button variant="outline" onClick={() => void seedDefaults({ brandId: activeBrandId })}>
+              <Download className="size-4" /> Carregar fontes padrão
+            </Button>
+          ) : undefined
+        }
+      />
 
       {lastResult && (
         <Card className="border-primary/40 bg-primary/5">
@@ -97,7 +95,7 @@ export default function AdminFontesPage() {
             <div className="space-y-1.5">
               <Label>Marca</Label>
               <select
-                className="border-input bg-background h-9 w-full rounded-md border px-3 text-sm"
+                className="field-input"
                 value={activeBrandId}
                 onChange={(e) => setBrandId(e.target.value)}
               >
@@ -111,7 +109,7 @@ export default function AdminFontesPage() {
             <div className="space-y-1.5">
               <Label>Tipo</Label>
               <select
-                className="border-input bg-background h-9 w-full rounded-md border px-3 text-sm"
+                className="field-input"
                 value={type}
                 onChange={(e) => setType(e.target.value as "rss" | "telegram_public")}
               >

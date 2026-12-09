@@ -8,13 +8,14 @@ import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
+import { PageHeader } from "~/components/ui/page-header";
 import { Switch } from "~/components/ui/switch";
 
 export function meta() {
   return [{ title: "Conexões Telegram · Admin" }];
 }
 
-export default function AdminConexoesPage() {
+export default function AdminConnectionsPage() {
   const brands = useQuery(api.brands.list);
   const allChannels = useQuery(api.channels.list, {});
   const createTelegram = useMutation(api.channels.createTelegram);
@@ -61,12 +62,7 @@ export default function AdminConexoesPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Conexões Telegram</h1>
-        <p className="text-sm text-muted-foreground">
-          Canais e grupos do Telegram via Bot API oficial (sem dependência de WhatsApp).
-        </p>
-      </div>
+      <PageHeader subtitle="Canais e grupos do Telegram via Bot API oficial (sem dependência de WhatsApp)." />
 
       {testFeedback && (
         <Card className="border-primary/40 bg-primary/5">
@@ -89,7 +85,7 @@ export default function AdminConexoesPage() {
             <div className="space-y-1.5">
               <Label>Marca</Label>
               <select
-                className="border-input bg-background h-9 w-full rounded-md border px-3 text-sm"
+                className="field-input"
                 value={activeBrandId}
                 onChange={(e) => setBrandId(e.target.value)}
               >
@@ -131,7 +127,7 @@ export default function AdminConexoesPage() {
               <Label>Modo</Label>
               <div className="flex gap-2">
                 <select
-                  className="border-input bg-background h-9 flex-1 rounded-md border px-3 text-sm"
+                  className="field-input flex-1"
                   value={mode}
                   onChange={(e) => setMode(e.target.value as "manual" | "auto")}
                 >

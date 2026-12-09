@@ -1,8 +1,14 @@
+import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource-variable/instrument-sans";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
+import "@fontsource/ibm-plex-mono/600.css";
 import { ConvexBetterAuthProvider } from "@convex-dev/better-auth/react";
 import { ConvexReactClient } from "convex/react";
 import { useMemo } from "react";
 import {
   isRouteErrorResponse,
+  Link,
   Links,
   Meta,
   Outlet,
@@ -12,7 +18,7 @@ import {
 } from "react-router";
 import type { Route } from "./+types/root";
 import "./app.css";
-import { createWebAuthClient } from "./lib/auth-client";
+import { AuthClientProvider, createWebAuthClient } from "./lib/auth-client";
 
 export function loader({ context }: Route.LoaderArgs) {
   const convexUrl =
@@ -28,14 +34,19 @@ export function loader({ context }: Route.LoaderArgs) {
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var t=localStorage.getItem("promos-monster:theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);var s=localStorage.getItem("promos-monster:sidebar");if(s==="collapsed"||s==="expanded")document.documentElement.dataset.sidebar=s;}catch(e){}`,
+          }}
+        />
         <Meta />
         <Links />
       </head>
-      <body>
+      <body className="min-h-screen bg-background text-foreground antialiased">
         {children}
         <ScrollRestoration />
         <Scripts />
@@ -51,7 +62,9 @@ export default function App() {
 
   return (
     <ConvexBetterAuthProvider client={convex} authClient={auth}>
-      <Outlet />
+      <AuthClientProvider client={auth}>
+        <Outlet />
+      </AuthClientProvider>
     </ConvexBetterAuthProvider>
   );
 }
@@ -71,6 +84,9 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
     <main className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center p-6 text-center">
       <h1 className="text-2xl font-bold tracking-tight">{message}</h1>
       <p className="mt-2 text-sm text-muted-foreground">{details}</p>
+      <Link to="/" className="mt-6 text-sm font-medium text-primary underline-offset-4 hover:underline">
+        Voltar à vitrine
+      </Link>
     </main>
   );
 }

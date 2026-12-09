@@ -1,0 +1,285 @@
+/* Split-screen authentication & onboarding layout */
+:root {
+  --auth-bg: #f6f4ef;
+  --auth-surface: #ffffff;
+  --auth-ink: #181614;
+  --auth-ink-2: #57524b;
+  --auth-ink-3: #837b71;
+  --auth-line: #e6e1d7;
+  --auth-input-bg: #ffffff;
+  --auth-action: #181614;
+  --auth-action-text: #ffffff;
+  --auth-accent: #b45309;
+  --auth-ok: #15803d;
+  --auth-err: #b3261e;
+  --auth-showcase: #ece8df;
+  --auth-hatch: rgba(24, 22, 20, 0.085);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --auth-bg: #121110;
+    --auth-surface: #1b1917;
+    --auth-ink: #f5f3ef;
+    --auth-ink-2: #bdb6ac;
+    --auth-ink-3: #8c857b;
+    --auth-line: rgba(255, 250, 244, 0.1);
+    --auth-input-bg: #1b1917;
+    --auth-action: #f5f3ef;
+    --auth-action-text: #121110;
+    --auth-accent: #d98e57;
+    --auth-ok: #4ade80;
+    --auth-err: #fb7185;
+    --auth-showcase: #171513;
+    --auth-hatch: rgba(255, 250, 244, 0.06);
+  }
+}
+
+:root[data-theme="dark"] {
+  --auth-bg: #121110;
+  --auth-surface: #1b1917;
+  --auth-ink: #f5f3ef;
+  --auth-ink-2: #bdb6ac;
+  --auth-ink-3: #8c857b;
+  --auth-line: rgba(255, 250, 244, 0.1);
+  --auth-input-bg: #1b1917;
+  --auth-action: #f5f3ef;
+  --auth-action-text: #121110;
+  --auth-accent: #d98e57;
+  --auth-ok: #4ade80;
+  --auth-err: #fb7185;
+  --auth-showcase: #171513;
+  --auth-hatch: rgba(255, 250, 244, 0.06);
+}
+
+.auth-shell {
+  display: grid;
+  min-height: 100svh;
+  background: var(--auth-bg);
+  color: var(--auth-ink);
+}
+@media (min-width: 1000px) {
+  .auth-shell {
+    grid-template-columns: minmax(0, 1.08fr) minmax(440px, 0.92fr);
+  }
+}
+
+.auth-showcase {
+  display: none;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 48px 56px;
+  background:
+    radial-gradient(80% 60% at 0% 0%, color-mix(in srgb, #b45309 10%, transparent), transparent 70%),
+    radial-gradient(60% 50% at 100% 100%, color-mix(in srgb, #15803d 9%, transparent), transparent 70%),
+    var(--auth-showcase);
+  border-right: 1px solid var(--auth-line);
+}
+.auth-showcase::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(135deg, var(--auth-hatch) 0 1px, transparent 1px 10px);
+  -webkit-mask-image: radial-gradient(120% 90% at 100% 0%, #000 0%, rgba(0, 0, 0, 0.35) 50%, transparent 85%);
+  mask-image: radial-gradient(120% 90% at 100% 0%, #000 0%, rgba(0, 0, 0, 0.35) 50%, transparent 85%);
+}
+
+.auth-brand {
+  display: block;
+  color: var(--auth-ink);
+}
+.auth-brand-sub {
+  color: var(--auth-ink-3);
+}
+
+@media (min-width: 1000px) {
+  .auth-showcase {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 32px;
+  }
+}
+
+.auth-eyebrow {
+  margin: 0 0 12px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--auth-ink-3);
+}
+
+.auth-headline {
+  margin: 0;
+  max-width: 16ch;
+  font-weight: 800;
+  font-size: clamp(34px, 3.4vw, 48px);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.auth-feature-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+.auth-feature-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--auth-surface) 78%, transparent);
+  border: 1px solid color-mix(in srgb, var(--auth-line) 90%, transparent);
+}
+.auth-feature-item strong {
+  display: block;
+  font-size: 14px;
+  color: var(--auth-ink);
+}
+.auth-feature-item span span {
+  display: block;
+  font-size: 12.5px;
+  color: var(--auth-ink-2);
+  line-height: 1.35;
+}
+
+.auth-showcase-footer {
+  margin: 0;
+  font-size: 14px;
+  color: var(--auth-ink-2);
+}
+
+.auth-panel {
+  display: flex;
+  flex-direction: column;
+  padding: 28px 18px;
+}
+@media (min-width: 560px) {
+  .auth-panel {
+    padding: 36px 48px;
+  }
+}
+
+.auth-content {
+  width: 100%;
+  max-width: 410px;
+  margin: 0 auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 32px 0;
+}
+
+.auth-title {
+  margin: 0;
+  font-weight: 800;
+  font-size: 32px;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+}
+
+.auth-subtitle {
+  margin: 10px 0 0;
+  color: var(--auth-ink-2);
+  font-size: 15px;
+  line-height: 1.48;
+}
+
+.auth-body {
+  margin-top: 26px;
+}
+
+.auth-footer {
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--auth-ink-3);
+}
+.auth-footer a,
+.auth-link {
+  color: var(--auth-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.auth-label {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.auth-hint {
+  font-size: 12.5px;
+  color: var(--auth-ink-3);
+}
+.auth-input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--auth-line);
+  background: var(--auth-input-bg);
+  color: var(--auth-ink);
+  font-size: 15px;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+.auth-input:hover {
+  border-color: var(--auth-ink-3);
+}
+.auth-input:focus-visible {
+  outline: none;
+  border-color: var(--auth-ink);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--auth-ink) 12%, transparent);
+}
+
+.auth-submit {
+  min-height: 50px;
+  padding: 0 22px;
+  margin-top: 4px;
+  border: 0;
+  border-radius: 13px;
+  cursor: pointer;
+  background: var(--auth-action);
+  color: var(--auth-action-text);
+  font-weight: 700;
+  font-size: 15px;
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+.auth-submit:active {
+  transform: scale(0.98);
+}
+.auth-submit:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.auth-alert {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.auth-alert--error {
+  background: color-mix(in srgb, var(--auth-err) 11%, transparent);
+  color: var(--auth-err);
+}

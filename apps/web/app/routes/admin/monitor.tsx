@@ -9,6 +9,7 @@ import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
+import { PageHeader } from "~/components/ui/page-header";
 
 export function meta() {
   return [{ title: "Monitor de Preços · Admin" }];
@@ -55,12 +56,7 @@ export default function AdminMonitorPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Monitor de Preços</h1>
-        <p className="text-sm text-muted-foreground">
-          Produtos monitorados por administradores, usuários Web e usuários do Bot no Telegram.
-        </p>
-      </div>
+      <PageHeader subtitle="Produtos monitorados por administradores, usuários Web e usuários do Bot no Telegram." />
 
       <Card>
         <CardHeader>

@@ -11,6 +11,9 @@
   },
   "dependencies": {
     "@convex-dev/better-auth": "catalog:",
+    "@fontsource-variable/bricolage-grotesque": "^5.3.1",
+    "@fontsource-variable/instrument-sans": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
     "@promos.monster/backend": "workspace:*",
     "@promos.monster/core": "workspace:*",
     "@radix-ui/react-label": "^2.1.7",

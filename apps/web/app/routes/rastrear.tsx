@@ -1,7 +1,7 @@
 import { api } from "@promos.monster/backend/api";
 import type { Id } from "@promos.monster/backend/dataModel";
 import { NICHES, STORE_NAMES, formatBRL, type DetectedStore } from "@promos.monster/core";
-import { useAction, useMutation, useQuery } from "convex/react";
+import { useAction, useConvexAuth, useMutation, useQuery } from "convex/react";
 import {
   Bell,
   ExternalLink,
@@ -25,14 +25,15 @@ export function meta() {
   return [{ title: "Rastrear Preços e Categorias · Promos Monster" }];
 }
 
-export default function RastrearPage() {
-  const viewer = useQuery(api.users.viewer);
+export default function TrackPage() {
+  const { isLoading: authLoading, isAuthenticated } = useConvexAuth();
+  const viewer = useQuery(api.users.viewer, isAuthenticated ? {} : "skip");
   const ensureProfile = useMutation(api.users.ensureProfile);
   const updatePrefs = useMutation(api.users.updateNotificationPrefs);
 
-  const myMonitors = useQuery(api.monitors.listMyMonitors, viewer ? {} : "skip");
-  const myCategories = useQuery(api.monitors.listMyCategories, viewer ? {} : "skip");
-  const myAlerts = useQuery(api.monitors.listMyAlerts, viewer ? {} : "skip");
+  const myMonitors = useQuery(api.monitors.listMyMonitors, isAuthenticated && viewer ? {} : "skip");
+  const myCategories = useQuery(api.monitors.listMyCategories, isAuthenticated && viewer ? {} : "skip");
+  const myAlerts = useQuery(api.monitors.listMyAlerts, isAuthenticated && viewer ? {} : "skip");
 
   const addWebMonitor = useAction(api.monitorWorker.addWebMonitor);
   const checkMonitorNow = useAction(api.monitorWorker.checkMonitorNow);
@@ -57,7 +58,7 @@ export default function RastrearPage() {
     }
   }, [viewer, ensureProfile]);
 
-  if (viewer === undefined) {
+  if (authLoading || (isAuthenticated && viewer === undefined)) {
     return (
       <div className="py-12 text-center text-sm text-muted-foreground">
         Carregando seus alertas...
@@ -65,7 +66,7 @@ export default function RastrearPage() {
     );
   }
 
-  if (!viewer) {
+  if (!isAuthenticated || !viewer) {
     return (
       <div className="mx-auto max-w-md py-12">
         <Card>
@@ -135,12 +136,13 @@ export default function RastrearPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            Monitor de Preços &amp; Alertas
+          <p className="eyebrow mb-2">ALERTAS DE PREÇO E CATEGORIAS</p>
+          <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+            Monitor de Preços<span className="text-brand">.</span>
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="mt-1.5 text-[15px] text-ink-2">
             Cole um link de produto ou assine categorias para ser avisado quando o preço cair.
           </p>
         </div>
@@ -151,7 +153,7 @@ export default function RastrearPage() {
         <CardHeader>
           <CardTitle className="text-base">Canais de notificação (Web)</CardTitle>
           <CardDescription>
-            Os alertas disparados ficam registrados abaixo em &ldquo;Histórico de Alertas&rdquo;; o envio push no navegador e por e-mail será ativado posteriormente.
+            Quedas e ofertas ficam no histórico desta página. O aviso no navegador e por e-mail ainda não sai daqui — a escolha fica salva para quando o envio ligar.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
@@ -160,7 +162,7 @@ export default function RastrearPage() {
               <Bell className="size-4 text-muted-foreground" />
               <div>
                 <p className="text-sm font-medium">Notificação no navegador</p>
-                <p className="text-xs text-muted-foreground">Em breve (Web Push)</p>
+                <p className="text-xs text-muted-foreground">Preferência salva. Envio ainda inativo.</p>
               </div>
             </div>
             <Switch
@@ -176,7 +178,9 @@ export default function RastrearPage() {
               <Mail className="size-4 text-muted-foreground" />
               <div>
                 <p className="text-sm font-medium">Notificação por e-mail</p>
-                <p className="text-xs text-muted-foreground">Em breve ({viewer.email})</p>
+                <p className="text-xs text-muted-foreground">
+                  Preferência salva para {viewer.email}. Envio ainda inativo.
+                </p>
               </div>
             </div>
             <Switch
@@ -190,11 +194,11 @@ export default function RastrearPage() {
       </Card>
 
       <Tabs defaultValue="link" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="link">Monitorar Produto (Link)</TabsTrigger>
-          <TabsTrigger value="categories">Alertas por Categoria</TabsTrigger>
+        <TabsList className="h-auto w-full justify-start overflow-x-auto">
+          <TabsTrigger value="link">Monitorar produto</TabsTrigger>
+          <TabsTrigger value="categories">Categorias</TabsTrigger>
           <TabsTrigger value="history">
-            Histórico de Alertas ({myAlerts?.length ?? 0})
+            Histórico ({myAlerts?.length ?? 0})
           </TabsTrigger>
         </TabsList>
 
@@ -237,21 +241,30 @@ export default function RastrearPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <label className="flex items-center gap-2 text-sm">
                     <Switch checked={notifyOnDrop} onCheckedChange={setNotifyOnDrop} />
-                    Avisar se houver qualquer queda de preço
+                    Avisar em qualquer queda de preço
                   </label>
                   <Button type="submit" disabled={addingMonitor || !productUrl.trim()}>
-                    {addingMonitor ? "Lendo produto..." : "Monitorar produto"}
+                    {addingMonitor ? "Lendo produto…" : "Monitorar produto"}
                   </Button>
                 </div>
-                {monitorError && <p className="text-sm text-destructive">{monitorError}</p>}
+                {monitorError && (
+                  <p className="text-sm text-destructive" role="alert">
+                    {monitorError}
+                  </p>
+                )}
               </form>
             </CardContent>
           </Card>
 
           <div className="space-y-3">
+            {myMonitors && myMonitors.length === 0 && (
+              <p className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
+                Nenhum produto monitorado. Cole um link acima para acompanhar o preço.
+              </p>
+            )}
             {myMonitors?.map((m) => (
               <Card key={m._id} className="py-4">
                 <CardContent className="flex flex-col justify-between gap-4 px-4 sm:flex-row sm:items-center">
@@ -296,6 +309,7 @@ export default function RastrearPage() {
                     <Button
                       size="icon"
                       variant="ghost"
+                      aria-label={`Remover monitoramento de ${m.title}`}
                       onClick={() => void removeMyMonitor({ id: m._id })}
                     >
                       <Trash2 className="size-4 text-destructive" />
@@ -348,6 +362,7 @@ export default function RastrearPage() {
             <CardContent className="space-y-4">
               <form onSubmit={handleAddKeyword} className="flex flex-col gap-2 sm:flex-row">
                 <Input
+                  aria-label="Palavra-chave do alerta"
                   placeholder="Nome do produto ou palavra-chave"
                   value={keyword}
                   onChange={(e) => setKeyword(e.target.value)}
@@ -357,6 +372,7 @@ export default function RastrearPage() {
                   min={0}
                   step="0.01"
                   className="sm:w-44"
+                  aria-label="Preço máximo opcional"
                   placeholder="Preço máx. (opcional)"
                   value={keywordMaxPrice}
                   onChange={(e) => setKeywordMaxPrice(e.target.value)}
@@ -367,6 +383,11 @@ export default function RastrearPage() {
               </form>
 
               <div className="space-y-2">
+                {myCategories && keywordAlerts.length === 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    Nenhuma palavra-chave. Ex.: airfryer, rtx 4060.
+                  </p>
+                )}
                 {keywordAlerts.map((k) => (
                   <div
                     key={k._id}
@@ -383,6 +404,7 @@ export default function RastrearPage() {
                     <Button
                       size="icon"
                       variant="ghost"
+                      aria-label={`Remover alerta ${k.keyword}`}
                       onClick={() => void removeMyCategory({ id: k._id })}
                     >
                       <Trash2 className="size-4 text-destructive" />

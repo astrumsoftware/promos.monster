@@ -8,13 +8,14 @@ import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
+import { PageHeader } from "~/components/ui/page-header";
 import { Textarea } from "~/components/ui/textarea";
 
 export function meta() {
   return [{ title: "Cupons · Admin" }];
 }
 
-export default function AdminCuponsPage() {
+export default function AdminCouponsPage() {
   const coupons = useQuery(api.coupons.list);
   const createCoupon = useMutation(api.coupons.create);
   const updateStatus = useMutation(api.coupons.updateStatus);
@@ -48,12 +49,7 @@ export default function AdminCuponsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Radar de Cupons</h1>
-        <p className="text-sm text-muted-foreground">
-          Cupons capturados automaticamente das fontes ou cadastrados manualmente.
-        </p>
-      </div>
+      <PageHeader subtitle="Cupons capturados automaticamente das fontes ou cadastrados manualmente." />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
@@ -75,7 +71,7 @@ export default function AdminCuponsPage() {
                 <div className="space-y-1">
                   <Label>Loja</Label>
                   <select
-                    className="border-input bg-background h-9 w-full rounded-md border px-3 text-sm"
+                    className="field-input"
                     value={store}
                     onChange={(e) => setStore(e.target.value)}
                   >
@@ -143,7 +139,7 @@ export default function AdminCuponsPage() {
               </div>
               <div className="flex items-center gap-2">
                 <select
-                  className="border-input bg-background h-8 rounded-md border px-2 text-xs"
+                  className="field-input !min-h-9 !w-auto !py-1.5 text-xs"
                   value={c.status}
                   onChange={(e) =>
                     void updateStatus({

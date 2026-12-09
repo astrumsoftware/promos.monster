@@ -9,13 +9,14 @@ import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
+import { PageHeader } from "~/components/ui/page-header";
 import { Switch } from "~/components/ui/switch";
 
 export function meta() {
   return [{ title: "Rastreamento & Conversões · Admin" }];
 }
 
-export default function AdminRastreamentoPage() {
+export default function AdminTrackingPage() {
   const channels = useQuery(api.channels.list, {});
   const clickStats = useQuery(api.tracking.getClickStats, { days: 30 });
   const sales = useQuery(api.tracking.listSales, { days: 30 });
@@ -93,18 +94,15 @@ export default function AdminRastreamentoPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Rastreamento &amp; Conversões</h1>
-          <p className="text-sm text-muted-foreground">
-            Sub-IDs por canal, links curtos (/l/:codigo) no Worker e vendas da Shopee/Awin.
-          </p>
-        </div>
-        <Button onClick={() => void handleSyncSales()} disabled={syncing}>
-          <RefreshCw className={`size-4 ${syncing ? "animate-spin" : ""}`} />
-          Sincronizar vendas
-        </Button>
-      </div>
+      <PageHeader
+        subtitle="Sub-IDs por canal, links curtos (/l/:codigo) no Worker e vendas da Shopee/Awin."
+        actions={
+          <Button onClick={() => void handleSyncSales()} disabled={syncing}>
+            <RefreshCw className={`size-4 ${syncing ? "animate-spin" : ""}`} />
+            Sincronizar vendas
+          </Button>
+        }
+      />
 
       {syncMsg && (
         <Card className="border-primary/40 bg-primary/5">
@@ -152,7 +150,7 @@ export default function AdminRastreamentoPage() {
                 <div className="space-y-1">
                   <Label>Canal</Label>
                   <select
-                    className="border-input bg-background h-9 w-full rounded-md border px-3 text-sm"
+                    className="field-input"
                     value={activeChannelId}
                     onChange={(e) => setSelectedChannelId(e.target.value)}
                   >
