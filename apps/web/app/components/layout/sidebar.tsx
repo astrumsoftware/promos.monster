@@ -19,6 +19,7 @@ import {
   Tag,
   Ticket,
   TrendingUp,
+  UserCog,
   Users,
   X,
 } from "lucide-react";
@@ -278,6 +279,13 @@ export function Sidebar({
           iconBg: "var(--sec-settings-bg)",
           iconFg: "var(--sec-settings-fg)",
           external: true,
+        },
+        {
+          href: "/admin/account",
+          label: "Conta",
+          icon: UserCog,
+          iconBg: "var(--sec-settings-bg)",
+          iconFg: "var(--sec-settings-fg)",
         },
       ],
     },

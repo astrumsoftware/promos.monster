@@ -20,6 +20,7 @@ export default [
       route("crm", "routes/admin/crm.tsx"),
       route("brands", "routes/admin/brands.tsx"),
       route("tracking", "routes/admin/tracking.tsx"),
+      route("account", "routes/admin/account.tsx"),
     ]),
   ]),
 ] satisfies RouteConfig;
