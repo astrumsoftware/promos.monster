@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
-import { DEFAULT_STORY_TEMPLATE, validateStoryTemplate } from "./lib/storyArt";
+import { DEFAULT_STORY_TEMPLATE, validateStoryTemplate } from "./lib/storyTemplate";
 import { DEFAULT_OPERATIONAL_SETTINGS } from "./settings";
 import { requireAdmin } from "./users";
 

@@ -1,3 +1,5 @@
+"use node";
+
 import crypto from "node:crypto";
 import type { DetectedStore } from "@promos.monster/core";
 

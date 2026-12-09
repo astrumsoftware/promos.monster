@@ -1,5 +1,8 @@
+"use node";
+
 import { textForNetwork } from "@promos.monster/core";
-import { DEFAULT_STORY_TEMPLATE, generateStoryArt, type StoryTemplate } from "./storyArt";
+import { generateStoryArt } from "./storyArt";
+import { DEFAULT_STORY_TEMPLATE, type StoryTemplate } from "./storyTemplate";
 
 const BUFFER_API = "https://api.buffer.com";
 const BUFFER_UPLOADS = "https://uploads.buffer.com/uploads";

@@ -20,7 +20,8 @@ import {
 } from "./lib/bufferApi";
 import { safeFetch } from "./lib/safeFetch";
 import { generateShopeeShortLink } from "./lib/shopee";
-import { generateStoryArt, validateStoryTemplate } from "./lib/storyArt";
+import { generateStoryArt } from "./lib/storyArt";
+import { validateStoryTemplate } from "./lib/storyTemplate";
 
 const MSG_AGGREGATOR_LINK =
   "Essa oferta não tem link oficial de loja (Amazon, Mercado Livre, Shopee ou AliExpress). Ela foi bloqueada para não postar link sem a sua comissão.";

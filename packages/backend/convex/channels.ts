@@ -10,9 +10,12 @@ import {
 import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
-import { maskBufferKey } from "./lib/bufferApi";
 import { DEFAULT_SOCIAL_RULES, validateSocialRules, type SocialRules } from "./lib/socialRules";
 import { requireAdmin } from "./users";
+
+function maskBufferKey(key: string): string {
+  return key ? `••••${key.slice(-4)}` : "";
+}
 
 export const MOTIVO_SEM_TAG = "Link sem a sua tag de afiliado";
 

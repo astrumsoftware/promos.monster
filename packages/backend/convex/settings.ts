@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { DEFAULT_SOCIAL_RULES, validateSocialRules } from "./lib/socialRules";
-import { DEFAULT_STORY_TEMPLATE, validateStoryTemplate } from "./lib/storyArt";
+import { DEFAULT_STORY_TEMPLATE, validateStoryTemplate } from "./lib/storyTemplate";
 import { requireAdmin } from "./users";
 
 export interface OperationalSettings {
