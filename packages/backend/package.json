@@ -1,0 +1,36 @@
+{
+  "name": "@promos.monster/backend",
+  "version": "1.0.0",
+  "description": "",
+  "license": "ISC",
+  "author": "",
+  "type": "module",
+  "exports": {
+    "./api": "./convex/_generated/api.js",
+    "./dataModel": "./convex/_generated/dataModel.d.ts"
+  },
+  "scripts": {
+    "dev": "convex dev",
+    "dev:setup": "convex dev --until-success",
+    "check-types": "tsc -p ./convex/tsconfig.json --noEmit",
+    "test": "bun test --pass-with-no-tests"
+  },
+  "dependencies": {
+    "@better-auth/expo": "catalog:",
+    "@convex-dev/better-auth": "catalog:",
+    "@fontsource/ibm-plex-mono": "^5.2.5",
+    "@promos.monster/core": "workspace:*",
+    "@resvg/resvg-js": "^2.6.2",
+    "better-auth": "catalog:",
+    "convex": "catalog:",
+    "satori": "^0.12.2",
+    "sharp": "^0.34.2",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@promos.monster/config": "workspace:*",
+    "@types/bun": "^1.4.4",
+    "@types/node": "catalog:",
+    "typescript": "^6.0.3"
+  }
+}

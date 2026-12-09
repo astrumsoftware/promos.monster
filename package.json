@@ -1,0 +1,40 @@
+{
+  "name": "promos.monster",
+  "private": true,
+  "workspaces": {
+    "packages": [
+      "apps/*",
+      "packages/*"
+    ],
+    "catalog": {
+      "zod": "^4.5.4",
+      "@types/node": "^26.4.1",
+      "varlock": "1.23.0",
+      "convex": "^1.48.0",
+      "better-auth": "1.6.17",
+      "@better-auth/expo": "1.6.17",
+      "@convex-dev/better-auth": "^0.12.5"
+    }
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "bun run --filter '*' dev",
+    "build": "bun run --filter @promos.monster/web build",
+    "test": "bun run --filter @promos.monster/core test",
+    "check-types": "bun run --filter '*' check-types",
+    "dev:web": "bun run --filter @promos.monster/web dev",
+    "build:web": "bun run --filter @promos.monster/web build",
+    "dev:server": "bun run --filter @promos.monster/backend dev"
+  },
+  "dependencies": {
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@promos.monster/config": "workspace:*",
+    "@types/node": "catalog:",
+    "oxfmt": "^0.74.0",
+    "oxlint": "^1.87.0",
+    "typescript": "^6.0.3"
+  },
+  "packageManager": "bun@1.4.4"
+}
