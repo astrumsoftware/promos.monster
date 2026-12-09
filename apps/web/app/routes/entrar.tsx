@@ -1,6 +1,6 @@
 import { api } from "@promos.monster/backend/api";
 import { useConvexAuth, useMutation } from "convex/react";
-import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, Loader2, WifiOff, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import "~/auth.css";
@@ -18,25 +18,129 @@ export function meta() {
   });
 }
 
-function formatAuthError(raw?: string): string {
-  if (!raw) return "Não foi possível concluir o acesso. Tente novamente.";
-  const msg = raw.toLowerCase();
-  if (msg.includes("invalid email or password") || msg.includes("invalid credentials")) {
-    return "E-mail ou senha incorretos. Confira seus dados e tente novamente.";
+type AuthErrorKind =
+  | "network"
+  | "credentials"
+  | "exists"
+  | "validation"
+  | "rate_limit"
+  | "oauth"
+  | "generic";
+
+type AuthErrorFeedback = {
+  kind: AuthErrorKind;
+  title: string;
+  detail: string;
+  suggestedTab?: "signin" | "signup";
+};
+
+function buildAuthError(
+  input: { message?: string; code?: string },
+  context: "signin" | "signup" | "google" | "profile"
+): AuthErrorFeedback {
+  const raw = `${input.code ?? ""} ${input.message ?? ""}`.toLowerCase();
+  const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+
+  if (
+    offline ||
+    raw.includes("failed to fetch") ||
+    raw.includes("networkerror") ||
+    raw.includes("network error") ||
+    raw.includes("load failed") ||
+    raw.includes("err_failed") ||
+    raw.includes("timeout") ||
+    raw.includes("timed out") ||
+    raw.includes("econnrefused")
+  ) {
+    return {
+      kind: "network",
+      title: "Sem conexão com o servidor",
+      detail:
+        "Não conseguimos falar com o servidor agora. Verifique sua internet e tente novamente em instantes.",
+    };
   }
-  if (msg.includes("user already exists") || msg.includes("already exists")) {
-    return "Já existe uma conta com este e-mail. Tente entrar ou usar o Google.";
+
+  if (
+    raw.includes("invalid_email_or_password") ||
+    raw.includes("invalid email or password") ||
+    raw.includes("invalid credentials") ||
+    raw.includes("invalid password")
+  ) {
+    return {
+      kind: "credentials",
+      title: "E-mail ou senha incorretos",
+      detail: "Confira seus dados e tente novamente, ou continue com o Google.",
+    };
   }
-  if (msg.includes("password too short") || msg.includes("at least 8")) {
-    return "A senha precisa ter pelo menos 8 caracteres.";
+
+  if (raw.includes("user_not_found") || raw.includes("user not found")) {
+    return {
+      kind: "credentials",
+      title: "Conta não encontrada",
+      detail: "Não encontramos cadastro com este e-mail. Que tal criar sua conta agora?",
+      suggestedTab: "signup",
+    };
   }
-  if (msg.includes("invalid email")) {
-    return "Informe um endereço de e-mail válido.";
+
+  if (
+    raw.includes("user_already_exists") ||
+    raw.includes("user already exists") ||
+    raw.includes("already exists") ||
+    raw.includes("email already")
+  ) {
+    return {
+      kind: "exists",
+      title: "Este e-mail já tem cadastro",
+      detail: "Você já possui uma conta por aqui. Entre com sua senha ou use o Google.",
+      suggestedTab: "signin",
+    };
   }
-  if (msg.includes("too many requests")) {
-    return "Muitas tentativas seguidas. Aguarde um instante e tente novamente.";
+
+  if (
+    raw.includes("password_too_short") ||
+    raw.includes("password too short") ||
+    raw.includes("at least 8")
+  ) {
+    return {
+      kind: "validation",
+      title: "Senha muito curta",
+      detail: "Escolha uma senha com pelo menos 8 caracteres.",
+    };
   }
-  return raw;
+
+  if (raw.includes("invalid_email") || raw.includes("invalid email")) {
+    return {
+      kind: "validation",
+      title: "E-mail inválido",
+      detail: "Confira se o endereço está completo (ex.: voce@exemplo.com).",
+    };
+  }
+
+  if (
+    raw.includes("too_many_requests") ||
+    raw.includes("too many requests") ||
+    raw.includes("rate limit")
+  ) {
+    return {
+      kind: "rate_limit",
+      title: "Muitas tentativas seguidas",
+      detail: "Por segurança, aguarde alguns instantes antes de tentar novamente.",
+    };
+  }
+
+  if (context === "google") {
+    return {
+      kind: "oauth",
+      title: "Não foi possível entrar com o Google",
+      detail: "Tente novamente ou acesse usando seu e-mail e senha abaixo.",
+    };
+  }
+
+  return {
+    kind: "generic",
+    title: "Não foi possível concluir o acesso",
+    detail: "Ocorreu um problema inesperado. Tente novamente em instantes.",
+  };
 }
 
 function GoogleIcon() {
@@ -82,7 +186,7 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [awaitingAuth, setAwaitingAuth] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<AuthErrorFeedback | null>(null);
   const ensuringRef = useRef(false);
 
   const busy = submitting || googleLoading || awaitingAuth;
@@ -105,9 +209,10 @@ export default function LoginPage() {
         setSubmitting(false);
         setGoogleLoading(false);
         setError(
-          err instanceof Error
-            ? formatAuthError(err.message)
-            : "Erro ao carregar sua conta após o login."
+          buildAuthError(
+            { message: err instanceof Error ? err.message : undefined },
+            "profile"
+          )
         );
       });
 
@@ -121,7 +226,11 @@ export default function LoginPage() {
     const timer = window.setTimeout(() => {
       setAwaitingAuth(false);
       setSubmitting(false);
-      setError("Acesso confirmado, mas a conexão demorou para responder. Tente novamente.");
+      setError({
+        kind: "network",
+        title: "A conexão demorou para responder",
+        detail: "Seu acesso foi validado, mas a sessão não sincronizou a tempo. Tente novamente.",
+      });
     }, 10000);
     return () => window.clearTimeout(timer);
   }, [awaitingAuth, isAuthenticated]);
@@ -144,7 +253,11 @@ export default function LoginPage() {
           : await authClient.signUp.email({ name, email, password });
 
       if (res.error) {
-        setError(formatAuthError(res.error.message));
+        const errCode =
+          "code" in res.error && typeof res.error.code === "string"
+            ? res.error.code
+            : undefined;
+        setError(buildAuthError({ message: res.error.message, code: errCode }, tab));
         setSubmitting(false);
         return;
       }
@@ -153,7 +266,10 @@ export default function LoginPage() {
       setAwaitingAuth(true);
     } catch (err) {
       setError(
-        formatAuthError(err instanceof Error ? err.message : undefined)
+        buildAuthError(
+          { message: err instanceof Error ? err.message : undefined },
+          tab
+        )
       );
       setSubmitting(false);
     }
@@ -169,11 +285,23 @@ export default function LoginPage() {
       });
     } catch (err) {
       setError(
-        err instanceof Error ? formatAuthError(err.message) : "Falha ao conectar com o Google."
+        buildAuthError(
+          { message: err instanceof Error ? err.message : undefined },
+          "google"
+        )
       );
       setGoogleLoading(false);
     }
   }
+
+  const emailInvalid =
+    error?.kind === "credentials" ||
+    error?.kind === "exists" ||
+    (error?.kind === "validation" && error.title === "E-mail inválido");
+
+  const passwordInvalid =
+    error?.kind === "credentials" ||
+    (error?.kind === "validation" && error.title === "Senha muito curta");
 
   return (
     <AuthShell
@@ -219,9 +347,36 @@ export default function LoginPage() {
       </div>
 
       {error && (
-        <p className="auth-alert auth-alert--error mb-4" role="alert">
-          {error}
-        </p>
+        <div className="auth-alert auth-alert--error" role="alert" aria-live="assertive">
+          <span className="auth-alert-icon" aria-hidden="true">
+            {error.kind === "network" ? (
+              <WifiOff className="h-[18px] w-[18px]" />
+            ) : (
+              <AlertCircle className="h-[18px] w-[18px]" />
+            )}
+          </span>
+          <div className="auth-alert-content">
+            <strong className="auth-alert-title">{error.title}</strong>
+            <p className="auth-alert-detail">{error.detail}</p>
+            {error.suggestedTab ? (
+              <button
+                type="button"
+                onClick={() => switchTab(error.suggestedTab!)}
+                className="auth-alert-action"
+              >
+                {error.suggestedTab === "signin" ? "Ir para Entrar" : "Criar conta grátis"}
+              </button>
+            ) : null}
+          </div>
+          <button
+            type="button"
+            onClick={() => setError(null)}
+            className="auth-alert-dismiss"
+            aria-label="Fechar aviso"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
       )}
 
       <button
@@ -253,7 +408,10 @@ export default function LoginPage() {
             <input
               type="text"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (error) setError(null);
+              }}
               className="auth-input"
               autoComplete="name"
               placeholder="Como quer ser chamado"
@@ -268,10 +426,14 @@ export default function LoginPage() {
           <input
             type="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (error) setError(null);
+            }}
             className="auth-input"
             autoComplete="email"
             placeholder="voce@exemplo.com"
+            aria-invalid={emailInvalid ? true : undefined}
             required
             autoFocus={tab === "signin"}
           />
@@ -286,10 +448,14 @@ export default function LoginPage() {
               id="auth-password"
               type={showPassword ? "text" : "password"}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (error) setError(null);
+              }}
               className="auth-input auth-input--password"
               autoComplete={tab === "signin" ? "current-password" : "new-password"}
               placeholder={tab === "signin" ? "Sua senha" : "Crie uma senha"}
+              aria-invalid={passwordInvalid ? true : undefined}
               minLength={tab === "signup" ? 8 : undefined}
               required
             />

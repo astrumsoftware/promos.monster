@@ -308,6 +308,9 @@
   color: var(--auth-ink-3);
   opacity: 1;
 }
+.auth-input[aria-invalid="true"] {
+  border-color: color-mix(in srgb, var(--auth-err) 55%, transparent);
+}
 .auth-input:hover {
   border-color: var(--auth-ink-3);
 }
@@ -377,14 +380,79 @@
 }
 
 .auth-alert {
-  margin: 0;
-  padding: 12px 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin: 0 0 16px;
+  padding: 13px 14px;
   border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--auth-err) 24%, transparent);
+  border: 1px solid color-mix(in srgb, var(--auth-err) 26%, transparent);
   font-size: 13.5px;
   line-height: 1.45;
 }
 .auth-alert--error {
   background: color-mix(in srgb, var(--auth-err) 10%, transparent);
   color: var(--auth-err);
+}
+.auth-alert-icon {
+  margin-top: 1px;
+  flex-shrink: 0;
+}
+.auth-alert-content {
+  flex: 1;
+  min-width: 0;
+}
+.auth-alert-title {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.auth-alert-detail {
+  margin: 3px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--auth-ink-2);
+}
+.auth-alert-action {
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--auth-err);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.auth-alert-action:hover {
+  opacity: 0.85;
+}
+.auth-alert-action:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.auth-alert-dismiss {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px -6px -4px 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--auth-ink-3);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 140ms ease, background-color 140ms ease;
+}
+.auth-alert-dismiss:hover {
+  color: var(--auth-ink);
+  background: color-mix(in srgb, var(--auth-ink) 8%, transparent);
+}
+.auth-alert-dismiss:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
 }
