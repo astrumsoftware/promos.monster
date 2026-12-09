@@ -15,6 +15,7 @@ const SCREEN_TITLES: Array<[string, string]> = [
   ["/admin/monitor", "Monitor de Preço"],
   ["/admin/connections", "Conexões"],
   ["/admin/brands", "Contas de Afiliado"],
+  ["/admin/account", "Conta"],
 ];
 
 function getScreenTitle(pathname: string) {
