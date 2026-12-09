@@ -239,7 +239,12 @@ export const listSubscribers = query({
   args: {},
   handler: async (ctx) => {
     await requireAdmin(ctx);
-    const subs = await ctx.db.query("subscribers").order("desc").take(200);
+    const [subs, recentOffers] = await Promise.all([
+      ctx.db.query("subscribers").order("desc").take(200),
+      ctx.db.query("offers").order("desc").take(100),
+    ]);
+    const activeOffers = recentOffers.filter((o) => o.status !== "discarded");
+
     return await Promise.all(
       subs.map(async (s) => {
         const monitors = await ctx.db
@@ -250,8 +255,25 @@ export const listSubscribers = query({
           .query("categorySubscriptions")
           .withIndex("by_subscriber", (q) => q.eq("subscriberId", s._id))
           .collect();
+
+        const matchedOffers = activeOffers
+          .filter((o) =>
+            categories.some((c) => {
+              if (!c.active) return false;
+              if (c.maxPrice > 0 && (o.price <= 0 || o.price > c.maxPrice)) return false;
+              if (c.minDiscount > 0 && (o.discountPct ?? 0) < c.minDiscount) return false;
+              if (c.nicheId && o.niches.includes(c.nicheId)) return true;
+              if (c.keyword && o.title.toLowerCase().includes(c.keyword.toLowerCase())) return true;
+              return false;
+            })
+          )
+          .slice(0, 3);
+
         return {
           ...s,
+          monitors,
+          categories,
+          matchedOffers,
           monitorsCount: monitors.length,
           categoriesCount: categories.length,
         };

@@ -1,6 +1,6 @@
 import { looksLikeCouponCode } from "@promos.monster/core";
 import { v } from "convex/values";
-import { internalMutation, mutation, query } from "./_generated/server";
+import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import { requireAdmin } from "./users";
 
 const IGNORE_CODES = new Set([
@@ -211,4 +211,9 @@ export const upsertAutomaticInternal = internalMutation({
       createdAt: Date.now(),
     });
   },
+});
+
+export const getByIdInternal = internalQuery({
+  args: { id: v.id("coupons") },
+  handler: async (ctx, args) => await ctx.db.get(args.id),
 });

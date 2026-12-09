@@ -102,11 +102,17 @@ export const viewer = query({
       .withIndex("by_userId", (q) => q.eq("userId", authUser._id))
       .first();
 
+    const vitrineRow = await ctx.db
+      .query("settings")
+      .withIndex("by_key", (q) => q.eq("key", "vitrineName"))
+      .first();
+
     return {
       userId: authUser._id,
       email: authUser.email,
-      name: authUser.name,
+      name: profile?.name ?? authUser.name,
       role: profile?.role ?? "user",
+      vitrineName: String(vitrineRow?.value ?? "Promos Monster"),
       profile,
     };
   },
@@ -134,6 +140,120 @@ export const updateNotificationPrefs = mutation({
         notifyBrowser: args.notifyBrowser,
         notifyEmail: args.notifyEmail,
       });
+    }
+    return { ok: true };
+  },
+});
+
+export const updateProfile = mutation({
+  args: {
+    name: v.optional(v.string()),
+    vitrineName: v.optional(v.string()),
+    telegramUsername: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const { profile } = await requireUserProfile(ctx);
+    const patch: Record<string, unknown> = {};
+    if (args.name !== undefined && args.name.trim()) {
+      patch.name = args.name.trim().slice(0, 120);
+    }
+    if (args.telegramUsername !== undefined) {
+      patch.telegramUsername = args.telegramUsername.trim().replace(/^@/, "").slice(0, 60);
+    }
+
+    if (Object.keys(patch).length > 0) {
+      await ctx.db.patch(profile._id, patch);
+      const sub = await ctx.db
+        .query("subscribers")
+        .withIndex("by_userId", (q) => q.eq("userId", profile.userId))
+        .first();
+      if (sub) {
+        await ctx.db.patch(sub._id, {
+          ...(patch.name ? { name: patch.name as string } : {}),
+          ...(patch.telegramUsername !== undefined
+            ? { telegramUsername: patch.telegramUsername as string }
+            : {}),
+        });
+      }
+    }
+
+    if (args.vitrineName !== undefined && profile.role === "admin") {
+      const cleanVitrine = args.vitrineName.trim().slice(0, 120) || "Promos Monster";
+      const existing = await ctx.db
+        .query("settings")
+        .withIndex("by_key", (q) => q.eq("key", "vitrineName"))
+        .first();
+      if (existing) {
+        await ctx.db.patch(existing._id, { value: cleanVitrine, updatedAt: Date.now() });
+      } else {
+        await ctx.db.insert("settings", {
+          key: "vitrineName",
+          value: cleanVitrine,
+          updatedAt: Date.now(),
+        });
+      }
+    }
+
+    return await ctx.db.get(profile._id);
+  },
+});
+
+export const clearOffersAndQueue = mutation({
+  args: {},
+  handler: async (ctx) => {
+    await requireAdmin(ctx);
+    let deletedOffers = 0;
+    let deletedQueue = 0;
+    let deletedDispatches = 0;
+    let deletedLogs = 0;
+
+    for (const q of await ctx.db.query("channelQueue").collect()) {
+      await ctx.db.delete(q._id);
+      deletedQueue++;
+    }
+    for (const d of await ctx.db.query("dispatches").collect()) {
+      await ctx.db.delete(d._id);
+      deletedDispatches++;
+    }
+    for (const s of await ctx.db.query("shortLinks").collect()) {
+      await ctx.db.delete(s._id);
+    }
+    for (const p of await ctx.db.query("priceHistory").collect()) {
+      await ctx.db.delete(p._id);
+    }
+    for (const o of await ctx.db.query("offers").collect()) {
+      await ctx.db.delete(o._id);
+      deletedOffers++;
+    }
+    for (const l of await ctx.db.query("automationLogs").collect()) {
+      await ctx.db.delete(l._id);
+      deletedLogs++;
+    }
+
+    return { ok: true, deletedOffers, deletedQueue, deletedDispatches, deletedLogs };
+  },
+});
+
+export const resetWorkspace = mutation({
+  args: { confirm: v.string() },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx);
+    if (args.confirm !== "RESET") {
+      throw new Error('Confirme digitando "RESET".');
+    }
+    for (const table of [
+      "channelQueue",
+      "dispatches",
+      "shortLinks",
+      "priceHistory",
+      "offers",
+      "automationLogs",
+      "coupons",
+      "crmLeads",
+    ] as const) {
+      for (const row of await ctx.db.query(table).collect()) {
+        await ctx.db.delete(row._id);
+      }
     }
     return { ok: true };
   },

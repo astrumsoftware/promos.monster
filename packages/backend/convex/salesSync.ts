@@ -136,6 +136,7 @@ async function performSalesSync(ctx: ActionCtx): Promise<{ awin: SyncOutcome; sh
     syncShopeeSales(ctx, settings.shopeeCreds, knownSubIds),
   ]);
 
+  await ctx.runMutation(internal.settings.setLastSalesSyncInternal, { timestamp: Date.now() });
   return { awin, shopee };
 }
 
