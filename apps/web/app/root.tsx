@@ -38,6 +38,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)" />
+        <link rel="icon" type="image/png" href="/logos/promos.monster.png" />
+        <link rel="apple-touch-icon" href="/logos/promos.monster.png" />
+        <link rel="manifest" href="/manifest.webmanifest" />
         <script
           dangerouslySetInnerHTML={{
             __html: `try{var t=localStorage.getItem("promos-monster:theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);var s=localStorage.getItem("promos-monster:sidebar");if(s==="collapsed"||s==="expanded")document.documentElement.dataset.sidebar=s;}catch(e){}`,

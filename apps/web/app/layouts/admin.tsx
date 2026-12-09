@@ -7,6 +7,10 @@ import { TopBar } from "~/components/layout/top-bar";
 import { AvatarLogo } from "~/components/ui/avatar-logo";
 import { useAuthClient } from "~/lib/auth-client";
 
+export function meta() {
+  return [{ name: "robots", content: "noindex, nofollow" }];
+}
+
 function AdminShell({
   adminEmail,
   onSignOut,

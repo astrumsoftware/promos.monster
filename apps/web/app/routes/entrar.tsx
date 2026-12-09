@@ -5,9 +5,15 @@ import { useNavigate } from "react-router";
 import "~/auth.css";
 import { AuthShell } from "~/components/auth/auth-shell";
 import { useAuthClient } from "~/lib/auth-client";
+import { SITE_NAME, buildMeta } from "~/lib/seo";
 
 export function meta() {
-  return [{ title: "Entrar · Promos Monster" }];
+  return buildMeta({
+    title: `Entrar · ${SITE_NAME}`,
+    description: "Acesse sua conta para gerenciar alertas de queda de preço e links monitorados.",
+    path: "/entrar",
+    noindex: true,
+  });
 }
 
 export default function LoginPage() {

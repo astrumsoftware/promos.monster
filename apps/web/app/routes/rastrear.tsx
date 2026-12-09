@@ -20,12 +20,49 @@ import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { Switch } from "~/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
+import { SITE_NAME, SITE_URL, buildMeta, serializeJsonLd } from "~/lib/seo";
+
+const TRACK_DESCRIPTION =
+  "Monitore preços por link direto de produto ou receba alertas automáticos por categoria e palavra-chave quando o valor cair.";
+
+const TRACK_SCHEMA = {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: `Rastrear Preços · ${SITE_NAME}`,
+  url: `${SITE_URL}/rastrear`,
+  applicationCategory: "ShoppingApplication",
+  operatingSystem: "All",
+  inLanguage: "pt-BR",
+  description: TRACK_DESCRIPTION,
+  offers: {
+    "@type": "Offer",
+    price: "0",
+    priceCurrency: "BRL",
+  },
+};
 
 export function meta() {
-  return [{ title: "Rastrear Preços e Categorias · Promos Monster" }];
+  return buildMeta({
+    title: `Rastrear Preços e Categorias · ${SITE_NAME}`,
+    description: TRACK_DESCRIPTION,
+    path: "/rastrear",
+    imageAlt: `${SITE_NAME} — Alertas e monitoramento de preços`,
+  });
 }
 
 export default function TrackPage() {
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(TRACK_SCHEMA) }}
+      />
+      <TrackPageContent />
+    </>
+  );
+}
+
+function TrackPageContent() {
   const { isLoading: authLoading, isAuthenticated } = useConvexAuth();
   const viewer = useQuery(api.users.viewer, isAuthenticated ? {} : "skip");
   const ensureProfile = useMutation(api.users.ensureProfile);

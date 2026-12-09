@@ -11,7 +11,10 @@ export default async function handleRequest(
 ) {
   let shellRendered = false;
   const userAgent = request.headers.get("user-agent") || "";
-  const isBot = /bot|crawler|spider|crawling/i.test(userAgent);
+  const isBot =
+    /bot|crawler|spider|crawling|chatgpt-user|claude-web|perplexity|oai-searchbot|whatsapp|telegram|discord|facebookexternalhit|slackbot|linkedinbot|twitterbot/i.test(
+      userAgent
+    );
 
   const body = await renderToReadableStream(
     <ServerRouter context={routerContext} url={request.url} />,
