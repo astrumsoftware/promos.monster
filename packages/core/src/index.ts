@@ -7,3 +7,4 @@ export * from "./scoring";
 export * from "./social-text";
 export * from "./tracking-link";
 export * from "./telegram-public";
+export * from "./auto-approve";

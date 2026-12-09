@@ -34,7 +34,7 @@ export function cleanSubId(v: string): string {
 export function subIdFromDestination(
   destinationKey: string,
   name: string,
-  provider?: "telegram" | "buffer"
+  provider?: "telegram" | "buffer" | "webhook"
 ): string {
   if (destinationKey === "bio") return "bio";
   let prefix = provider === "telegram" ? "tg" : "pg";
