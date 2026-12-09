@@ -1,6 +1,18 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
-import { DEFAULT_SOCIAL_RULES, validateSocialRules } from "./lib/socialRules";
+import type { MutationCtx } from "./_generated/server";
+import { internalMutation, mutation, query } from "./_generated/server";
+import { applyRulesToProviderChannels } from "./channels";
+import {
+  DEFAULT_COUPON_PATTERN,
+  normalizeCouponPattern,
+  resolveCouponStoreLinks,
+} from "./lib/couponPattern";
+import {
+  DEFAULT_SOCIAL_RULES,
+  DEFAULT_TELEGRAM_RULES,
+  validateSocialRules,
+  validateTelegramRules,
+} from "./lib/socialRules";
 import { DEFAULT_STORY_TEMPLATE, validateStoryTemplate } from "./lib/storyTemplate";
 import { requireAdmin } from "./users";
 
@@ -34,16 +46,44 @@ export const DEFAULT_OPERATIONAL_SETTINGS: OperationalSettings = {
 
 const PUBLIC_VITRINE_KEYS = ["vitrineName", "vitrineSubtitle", "brandHandle", "logoUrl"] as const;
 
+async function upsertSettingKey(ctx: MutationCtx, key: string, value: unknown) {
+  const existing = await ctx.db
+    .query("settings")
+    .withIndex("by_key", (q) => q.eq("key", key))
+    .first();
+  const now = Date.now();
+  if (existing) {
+    await ctx.db.patch(existing._id, { value, updatedAt: now });
+  } else {
+    await ctx.db.insert("settings", { key, value, updatedAt: now });
+  }
+}
+
 export const getPublicVitrineConfig = query({
   args: {},
   handler: async (ctx) => {
-    const docs = await ctx.db.query("settings").collect();
+    const [docs, brands] = await Promise.all([
+      ctx.db.query("settings").collect(),
+      ctx.db.query("brands").collect(),
+    ]);
     const map = new Map(docs.map((d) => [d.key, d.value]));
+    const primaryBrand = brands.find((b) => b.active) ?? brands[0];
+    const storageLogo = primaryBrand?.logoStorageId
+      ? await ctx.storage.getUrl(primaryBrand.logoStorageId)
+      : null;
+    const brandLogo = storageLogo || primaryBrand?.logoUrl || "";
+
     return {
       vitrineName: String(map.get("vitrineName") ?? DEFAULT_OPERATIONAL_SETTINGS.vitrineName),
-      vitrineSubtitle: String(map.get("vitrineSubtitle") ?? DEFAULT_OPERATIONAL_SETTINGS.vitrineSubtitle),
-      brandHandle: String(map.get("brandHandle") ?? DEFAULT_OPERATIONAL_SETTINGS.brandHandle),
-      logoUrl: String(map.get("logoUrl") ?? DEFAULT_OPERATIONAL_SETTINGS.logoUrl),
+      vitrineSubtitle: String(
+        map.get("vitrineSubtitle") ?? DEFAULT_OPERATIONAL_SETTINGS.vitrineSubtitle
+      ),
+      brandHandle: String(
+        map.get("brandHandle") ||
+          primaryBrand?.handle ||
+          DEFAULT_OPERATIONAL_SETTINGS.brandHandle
+      ),
+      logoUrl: String(map.get("logoUrl") || brandLogo || DEFAULT_OPERATIONAL_SETTINGS.logoUrl),
     };
   },
 });
@@ -51,17 +91,33 @@ export const getPublicVitrineConfig = query({
 export const getBioConfig = query({
   args: {},
   handler: async (ctx) => {
-    const docs = await ctx.db.query("settings").collect();
+    const [docs, brands] = await Promise.all([
+      ctx.db.query("settings").collect(),
+      ctx.db.query("brands").collect(),
+    ]);
     const map = new Map(docs.map((d) => [d.key, d.value]));
-    const parsedStory = map.has("storyTemplate") ? validateStoryTemplate(map.get("storyTemplate")) : null;
-    const story = parsedStory && "template" in parsedStory ? parsedStory.template : DEFAULT_STORY_TEMPLATE;
+    const primaryBrand = brands.find((b) => b.active) ?? brands[0];
+    const storageLogo = primaryBrand?.logoStorageId
+      ? await ctx.storage.getUrl(primaryBrand.logoStorageId)
+      : null;
+    const parsedStory = map.has("storyTemplate")
+      ? validateStoryTemplate(map.get("storyTemplate"))
+      : null;
+    const story =
+      parsedStory && "template" in parsedStory ? parsedStory.template : DEFAULT_STORY_TEMPLATE;
     const brandName = String(map.get("vitrineName") ?? DEFAULT_OPERATIONAL_SETTINGS.vitrineName);
-    const handle = story.handle || String(map.get("brandHandle") ?? DEFAULT_OPERATIONAL_SETTINGS.brandHandle);
+    const handle =
+      story.handle ||
+      String(
+        map.get("brandHandle") ||
+          primaryBrand?.handle ||
+          DEFAULT_OPERATIONAL_SETTINGS.brandHandle
+      );
     return {
       brandName,
       handle,
       color: story.color,
-      logo: story.logo || String(map.get("logoUrl") ?? ""),
+      logo: story.logo || String(map.get("logoUrl") || storageLogo || primaryBrand?.logoUrl || ""),
     };
   },
 });
@@ -73,10 +129,21 @@ export const getSocialAndStoryConfig = query({
     const docs = await ctx.db.query("settings").collect();
     const map = new Map(docs.map((d) => [d.key, d.value]));
     const parsedSocial = map.has("socialRules") ? validateSocialRules(map.get("socialRules")) : null;
-    const socialRules = parsedSocial && "rules" in parsedSocial ? parsedSocial.rules : DEFAULT_SOCIAL_RULES;
-    const parsedStory = map.has("storyTemplate") ? validateStoryTemplate(map.get("storyTemplate")) : null;
+    const socialRules =
+      parsedSocial && "rules" in parsedSocial ? parsedSocial.rules : DEFAULT_SOCIAL_RULES;
+    const parsedTelegram = map.has("telegramRules")
+      ? validateTelegramRules(map.get("telegramRules"))
+      : null;
+    const telegramRules =
+      parsedTelegram && "rules" in parsedTelegram ? parsedTelegram.rules : DEFAULT_TELEGRAM_RULES;
+    const parsedStory = map.has("storyTemplate")
+      ? validateStoryTemplate(map.get("storyTemplate"))
+      : null;
     const storyTemplate =
       parsedStory && "template" in parsedStory ? parsedStory.template : DEFAULT_STORY_TEMPLATE;
+    const couponPattern = map.has("couponPattern")
+      ? normalizeCouponPattern(map.get("couponPattern"))
+      : DEFAULT_COUPON_PATTERN;
     const shortRaw = (map.get("customShortLinkConfig") ?? {}) as {
       enabled?: boolean;
       baseUrl?: string;
@@ -84,13 +151,232 @@ export const getSocialAndStoryConfig = query({
     };
     return {
       socialRules,
+      telegramRules,
       storyTemplate,
+      couponPattern,
       customShortLink: {
         enabled: Boolean(shortRaw.enabled),
         baseUrl: String(shortRaw.baseUrl ?? ""),
         stores: Array.isArray(shortRaw.stores) ? shortRaw.stores : ["shopee", "aliexpress"],
       },
     };
+  },
+});
+
+export const getChannelRules = query({
+  args: {},
+  handler: async (ctx) => {
+    await requireAdmin(ctx);
+    const [docs, channels] = await Promise.all([
+      ctx.db.query("settings").collect(),
+      ctx.db.query("channels").collect(),
+    ]);
+    const map = new Map(docs.map((d) => [d.key, d.value]));
+    const parsedSocial = map.has("socialRules") ? validateSocialRules(map.get("socialRules")) : null;
+    const socialRules =
+      parsedSocial && "rules" in parsedSocial ? parsedSocial.rules : DEFAULT_SOCIAL_RULES;
+    const parsedTelegram = map.has("telegramRules")
+      ? validateTelegramRules(map.get("telegramRules"))
+      : null;
+    const telegramRules =
+      parsedTelegram && "rules" in parsedTelegram ? parsedTelegram.rules : DEFAULT_TELEGRAM_RULES;
+
+    return {
+      socialRules,
+      telegramRules,
+      socialChannelsCount: channels.filter((c) => c.provider === "buffer").length,
+      telegramChannelsCount: channels.filter((c) => c.provider === "telegram").length,
+    };
+  },
+});
+
+export const saveSocialRules = mutation({
+  args: {
+    rules: v.any(),
+    applyToChannels: v.optional(v.boolean()),
+    syncMode: v.optional(v.boolean()),
+  },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx);
+    const parsed = validateSocialRules(args.rules);
+    if ("error" in parsed) throw new Error(parsed.error);
+    await upsertSettingKey(ctx, "socialRules", parsed.rules);
+
+    let appliedCount = 0;
+    if (args.applyToChannels !== false) {
+      appliedCount = await applyRulesToProviderChannels(
+        ctx,
+        "buffer",
+        {
+          niches: parsed.rules.niches,
+          stores: parsed.rules.stores,
+          minDiscount: parsed.rules.minDiscount,
+          minPrice: parsed.rules.minPrice,
+          maxPrice: parsed.rules.maxPrice,
+          intervalMinutes: parsed.rules.intervalMinutes,
+          autoSend: parsed.rules.autoSend,
+        },
+        Boolean(args.syncMode)
+      );
+    }
+
+    return { ok: true, rules: parsed.rules, appliedCount };
+  },
+});
+
+export const saveTelegramRules = mutation({
+  args: {
+    rules: v.any(),
+    applyToChannels: v.optional(v.boolean()),
+    syncMode: v.optional(v.boolean()),
+  },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx);
+    const parsed = validateTelegramRules(args.rules);
+    if ("error" in parsed) throw new Error(parsed.error);
+    await upsertSettingKey(ctx, "telegramRules", parsed.rules);
+
+    const autoRow = await ctx.db
+      .query("settings")
+      .withIndex("by_key", (q) => q.eq("key", "automationConfig"))
+      .first();
+    const curAuto = (autoRow?.value ?? {}) as Record<string, unknown>;
+    await upsertSettingKey(ctx, "automationConfig", {
+      active: Boolean(curAuto.active),
+      intervalMinutes: Number(curAuto.intervalMinutes ?? 5) || 5,
+      collectSources: curAuto.collectSources !== false,
+      checkMonitors: curAuto.checkMonitors !== false,
+      lastCycleAt: Number(curAuto.lastCycleAt ?? 0) || 0,
+      ...curAuto,
+      telegramAutoApprove: parsed.rules.autoApprove,
+      telegramRequireOwnTag: parsed.rules.requireAffiliateTag,
+      telegramMinDiscountPct: parsed.rules.minDiscountPct,
+      telegramAutoDispatch: parsed.rules.autoSend,
+    });
+
+    let appliedCount = 0;
+    if (args.applyToChannels !== false) {
+      appliedCount = await applyRulesToProviderChannels(
+        ctx,
+        "telegram",
+        {
+          niches: parsed.rules.niches,
+          stores: parsed.rules.stores,
+          minDiscount: parsed.rules.minDiscountPct,
+          minPrice: parsed.rules.minPrice,
+          maxPrice: parsed.rules.maxPrice,
+          intervalMinutes: parsed.rules.intervalMinutes,
+          autoSend: parsed.rules.autoSend,
+        },
+        Boolean(args.syncMode)
+      );
+    }
+
+    return { ok: true, rules: parsed.rules, appliedCount };
+  },
+});
+
+export const getShopeeStatus = query({
+  args: {},
+  handler: async (ctx) => {
+    await requireAdmin(ctx);
+    const [appIdRow, secretRow] = await Promise.all([
+      ctx.db.query("settings").withIndex("by_key", (q) => q.eq("key", "shopeeAppId")).first(),
+      ctx.db.query("settings").withIndex("by_key", (q) => q.eq("key", "shopeeSecret")).first(),
+    ]);
+    const appId = String(appIdRow?.value ?? "");
+    const hasSecret = Boolean(String(secretRow?.value ?? ""));
+    return {
+      configured: Boolean(appId && hasSecret),
+      appId,
+    };
+  },
+});
+
+export const setShopeeCredsInternal = internalMutation({
+  args: {
+    appId: v.string(),
+    secret: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const cleanId = args.appId.trim();
+    const cleanSecret = args.secret?.trim();
+    if (!cleanId) {
+      await upsertSettingKey(ctx, "shopeeAppId", "");
+      await upsertSettingKey(ctx, "shopeeSecret", "");
+      return { configured: false, appId: "", secret: "" };
+    }
+    await upsertSettingKey(ctx, "shopeeAppId", cleanId);
+    if (cleanSecret) {
+      await upsertSettingKey(ctx, "shopeeSecret", cleanSecret);
+    }
+    const secretRow = await ctx.db
+      .query("settings")
+      .withIndex("by_key", (q) => q.eq("key", "shopeeSecret"))
+      .first();
+    const finalSecret = String(secretRow?.value ?? "");
+    return {
+      configured: Boolean(cleanId && finalSecret),
+      appId: cleanId,
+      secret: finalSecret,
+    };
+  },
+});
+
+export const setLastSalesSyncInternal = internalMutation({
+  args: { timestamp: v.number() },
+  handler: async (ctx, args) => {
+    await upsertSettingKey(ctx, "lastSalesSyncAt", args.timestamp);
+  },
+});
+
+export const getCouponConfig = query({
+  args: {},
+  handler: async (ctx) => {
+    await requireAdmin(ctx);
+    const [row, brands] = await Promise.all([
+      ctx.db.query("settings").withIndex("by_key", (q) => q.eq("key", "couponPattern")).first(),
+      ctx.db.query("brands").collect(),
+    ]);
+    const pattern = row ? normalizeCouponPattern(row.value) : DEFAULT_COUPON_PATTERN;
+    const primaryBrand = brands.find((b) => b.active) ?? brands[0];
+    const resolvedLinks = resolveCouponStoreLinks(
+      pattern,
+      primaryBrand
+        ? {
+            amazonTag: primaryBrand.amazonTag,
+            shopeeId: primaryBrand.shopeeId,
+            mercadolivreTag: primaryBrand.mercadolivreTag,
+            aliexpressId: primaryBrand.aliexpressId,
+            awinId: primaryBrand.awinId,
+          }
+        : null
+    );
+    return { pattern, resolvedLinks };
+  },
+});
+
+export const saveCouponPattern = mutation({
+  args: { pattern: v.any() },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx);
+    const normalized = normalizeCouponPattern(args.pattern);
+    await upsertSettingKey(ctx, "couponPattern", normalized);
+    const brands = await ctx.db.query("brands").collect();
+    const primaryBrand = brands.find((b) => b.active) ?? brands[0];
+    const resolvedLinks = resolveCouponStoreLinks(
+      normalized,
+      primaryBrand
+        ? {
+            amazonTag: primaryBrand.amazonTag,
+            shopeeId: primaryBrand.shopeeId,
+            mercadolivreTag: primaryBrand.mercadolivreTag,
+            aliexpressId: primaryBrand.aliexpressId,
+            awinId: primaryBrand.awinId,
+          }
+        : null
+    );
+    return { ok: true, pattern: normalized, resolvedLinks };
   },
 });
 
@@ -103,13 +389,21 @@ export const getOperational = query({
     return {
       testMode: Boolean(map.get("testMode") ?? DEFAULT_OPERATIONAL_SETTINGS.testMode),
       dailyLimit: Number(map.get("dailyLimit") ?? DEFAULT_OPERATIONAL_SETTINGS.dailyLimit),
-      intervalSeconds: Number(map.get("intervalSeconds") ?? DEFAULT_OPERATIONAL_SETTINGS.intervalSeconds),
-      dedupWindowHours: Number(map.get("dedupWindowHours") ?? DEFAULT_OPERATIONAL_SETTINGS.dedupWindowHours),
-      expireOffersHours: Number(map.get("expireOffersHours") ?? DEFAULT_OPERATIONAL_SETTINGS.expireOffersHours),
+      intervalSeconds: Number(
+        map.get("intervalSeconds") ?? DEFAULT_OPERATIONAL_SETTINGS.intervalSeconds
+      ),
+      dedupWindowHours: Number(
+        map.get("dedupWindowHours") ?? DEFAULT_OPERATIONAL_SETTINGS.dedupWindowHours
+      ),
+      expireOffersHours: Number(
+        map.get("expireOffersHours") ?? DEFAULT_OPERATIONAL_SETTINGS.expireOffersHours
+      ),
       scheduleStart: String(map.get("scheduleStart") ?? DEFAULT_OPERATIONAL_SETTINGS.scheduleStart),
       scheduleEnd: String(map.get("scheduleEnd") ?? DEFAULT_OPERATIONAL_SETTINGS.scheduleEnd),
       vitrineName: String(map.get("vitrineName") ?? DEFAULT_OPERATIONAL_SETTINGS.vitrineName),
-      vitrineSubtitle: String(map.get("vitrineSubtitle") ?? DEFAULT_OPERATIONAL_SETTINGS.vitrineSubtitle),
+      vitrineSubtitle: String(
+        map.get("vitrineSubtitle") ?? DEFAULT_OPERATIONAL_SETTINGS.vitrineSubtitle
+      ),
       brandHandle: String(map.get("brandHandle") ?? DEFAULT_OPERATIONAL_SETTINGS.brandHandle),
       logoUrl: String(map.get("logoUrl") ?? DEFAULT_OPERATIONAL_SETTINGS.logoUrl),
       hasAwinToken: Boolean(map.get("awinApiToken")),
@@ -133,22 +427,30 @@ export const setSetting = mutation({
       "shopeeSecret",
       "storyTemplate",
       "socialRules",
+      "telegramRules",
+      "couponPattern",
       "customShortLinkConfig",
       "automationConfig",
+      "lastSalesSyncAt",
     ]);
     if (!allowed.has(args.key)) {
       throw new Error(`Chave de configuração não permitida: ${args.key}`);
     }
-    const existing = await ctx.db
-      .query("settings")
-      .withIndex("by_key", (q) => q.eq("key", args.key))
-      .first();
-    const now = Date.now();
-    if (existing) {
-      await ctx.db.patch(existing._id, { value: args.value, updatedAt: now });
-    } else {
-      await ctx.db.insert("settings", { key: args.key, value: args.value, updatedAt: now });
+
+    let valueToStore = args.value;
+    if (args.key === "socialRules") {
+      const parsed = validateSocialRules(args.value);
+      if ("error" in parsed) throw new Error(parsed.error);
+      valueToStore = parsed.rules;
+    } else if (args.key === "telegramRules") {
+      const parsed = validateTelegramRules(args.value);
+      if ("error" in parsed) throw new Error(parsed.error);
+      valueToStore = parsed.rules;
+    } else if (args.key === "couponPattern") {
+      valueToStore = normalizeCouponPattern(args.value);
     }
+
+    await upsertSettingKey(ctx, args.key, valueToStore);
     return { ok: true };
   },
 });

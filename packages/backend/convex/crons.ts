@@ -6,7 +6,8 @@ const crons = cronJobs();
 crons.interval(
   "collect-sources",
   { minutes: 5 },
-  internal.collector.collectAllActiveInternal
+  internal.collector.collectAllActiveInternal,
+  {}
 );
 
 crons.interval(

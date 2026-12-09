@@ -10,7 +10,15 @@ import {
 import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
-import { DEFAULT_SOCIAL_RULES, validateSocialRules, type SocialRules } from "./lib/socialRules";
+import {
+  DEFAULT_SOCIAL_RULES,
+  DEFAULT_TELEGRAM_RULES,
+  validateSocialRules,
+  validateTelegramRules,
+  type SocialRules,
+  type TelegramRules,
+} from "./lib/socialRules";
+import type { MutationCtx } from "./_generated/server";
 import { requireAdmin } from "./users";
 
 function maskBufferKey(key: string): string {
@@ -26,7 +34,8 @@ const networkValidator = v.union(
   v.literal("threads"),
   v.literal("bluesky"),
   v.literal("facebook"),
-  v.literal("linkedin")
+  v.literal("linkedin"),
+  v.literal("webhook")
 );
 
 function startOfDaySaoPauloMs(): number {
@@ -77,9 +86,16 @@ export function isWithinScheduleWindow(start: string, end: string): boolean {
 }
 
 export function discardReasonForChannel(
-  channel: Doc<"channels">,
-  offer: Doc<"offers">,
-  socialRules?: SocialRules
+  channel: Pick<
+    Doc<"channels">,
+    "provider" | "stores" | "niches" | "minDiscount" | "minPrice" | "maxPrice"
+  >,
+  offer: Pick<
+    Doc<"offers">,
+    "title" | "store" | "price" | "oldPrice" | "discountPct" | "coupon" | "urlAffiliate" | "niches"
+  >,
+  socialRules?: SocialRules,
+  telegramRules?: TelegramRules
 ): string | null {
   const store = detectStore(offer.urlAffiliate || "");
   if (!isOfficialStoreLink(offer.urlAffiliate)) return "Sem link oficial de loja";
@@ -90,9 +106,17 @@ export function discardReasonForChannel(
     if (!offer.niches.some((n) => channel.niches.includes(n))) return "Fora do nicho do canal";
   }
   if (!(offer.price > 0) && !offer.coupon) return "Sem preço";
-  const discount = Number(offer.discountPct) || 0;
-  if (channel.minDiscount > 0 && discount < channel.minDiscount) {
-    return `Desconto ${discount}% (mínimo ${channel.minDiscount}%)`;
+  const computedDiscount =
+    Number(offer.discountPct) ||
+    (offer.oldPrice && offer.price > 0 && offer.oldPrice > offer.price
+      ? Math.round(((offer.oldPrice - offer.price) / offer.oldPrice) * 100)
+      : 0);
+  const minDiscount =
+    channel.provider === "telegram"
+      ? Math.max(channel.minDiscount, telegramRules?.minDiscountPct ?? 0)
+      : channel.minDiscount;
+  if (minDiscount > 0 && computedDiscount < minDiscount) {
+    return `Desconto ${computedDiscount}% (mínimo ${minDiscount}%)`;
   }
   if (channel.minPrice > 0 && offer.price < channel.minPrice) {
     return `Abaixo de R$ ${channel.minPrice}`;
@@ -108,7 +132,7 @@ export function discardReasonForChannel(
       oldPrice: offer.oldPrice ?? null,
       discountPct: offer.discountPct ?? null,
       coupon: offer.coupon,
-      imageUrl: offer.imageUrl,
+      imageUrl: (offer as Partial<Doc<"offers">>).imageUrl || "",
     });
     if (score < socialRules.minScore) {
       return `Nota ${score} (mínimo ${socialRules.minScore})`;
@@ -151,6 +175,19 @@ export const removeBufferAccount = mutation({
     }
     await ctx.db.delete(args.id);
     return { ok: true };
+  },
+});
+
+export const renameBufferAccount = mutation({
+  args: { id: v.id("bufferAccounts"), name: v.string() },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx);
+    const existing = await ctx.db.get(args.id);
+    if (!existing) throw new Error("Conta do Buffer não encontrada.");
+    const name = args.name.trim().slice(0, 80);
+    if (!name) throw new Error("Informe o nome da conta.");
+    await ctx.db.patch(args.id, { name });
+    return { ok: true, id: args.id, name };
   },
 });
 
@@ -230,6 +267,44 @@ export const createTelegram = mutation({
       name: args.name.trim() || `Telegram (${dest})`,
       destinationId: dest,
       botToken: token,
+      niches: [],
+      stores: [],
+      mode: args.mode ?? "manual",
+      minDiscount: 0,
+      minPrice: 0,
+      maxPrice: 0,
+      perCycle: 1,
+      intervalMin: 5,
+      active: true,
+      lastStatus: "nao_testada",
+      createdAt: Date.now(),
+    });
+  },
+});
+
+export const createWebhook = mutation({
+  args: {
+    brandId: v.id("brands"),
+    name: v.string(),
+    endpoint: v.string(),
+    destinationId: v.optional(v.string()),
+    token: v.optional(v.string()),
+    mode: v.optional(v.union(v.literal("manual"), v.literal("auto"))),
+  },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx);
+    const endpoint = args.endpoint.trim();
+    if (!/^https?:\/\//i.test(endpoint)) {
+      throw new Error("Informe uma URL válida (http:// ou https://) para o Webhook.");
+    }
+    return await ctx.db.insert("channels", {
+      brandId: args.brandId,
+      provider: "webhook",
+      network: "webhook",
+      name: args.name.trim() || "Webhook",
+      destinationId: args.destinationId?.trim() || endpoint,
+      endpoint,
+      botToken: args.token?.trim() || undefined,
       niches: [],
       stores: [],
       mode: args.mode ?? "manual",
@@ -529,6 +604,312 @@ export const getSummary = query({
   },
 });
 
+export const listDispatches = query({
+  args: {
+    provider: v.optional(v.union(v.literal("telegram"), v.literal("buffer"), v.literal("webhook"))),
+    channelId: v.optional(v.id("channels")),
+    limit: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx);
+    const limit = Math.min(200, args.limit ?? 80);
+    const docs = args.channelId
+      ? await ctx.db
+          .query("dispatches")
+          .withIndex("by_channel_createdAt", (q) => q.eq("channelId", args.channelId!))
+          .order("desc")
+          .take(limit)
+      : await ctx.db
+          .query("dispatches")
+          .withIndex("by_createdAt")
+          .order("desc")
+          .take(limit * 2);
+
+    const filtered = args.provider
+      ? docs.filter((d) => d.provider === args.provider).slice(0, limit)
+      : docs.slice(0, limit);
+
+    return await Promise.all(
+      filtered.map(async (d) => {
+        const [offer, channel] = await Promise.all([
+          ctx.db.get(d.offerId),
+          d.channelId ? ctx.db.get(d.channelId) : Promise.resolve(null),
+        ]);
+        return {
+          ...d,
+          offerTitle: offer?.title ?? "Oferta removida",
+          offerStore: offer?.store ?? "",
+          offerPrice: offer?.price ?? 0,
+          offerImageUrl: offer?.imageUrl ?? "",
+          offerUrl: offer?.urlAffiliate ?? "",
+          channelName: channel?.name ?? d.destination,
+          channelNetwork: channel?.network ?? d.provider,
+        };
+      })
+    );
+  },
+});
+
+export const listBufferDispatches = query({
+  args: { limit: v.optional(v.number()) },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx);
+    const limit = Math.min(200, args.limit ?? 80);
+    const docs = await ctx.db
+      .query("dispatches")
+      .withIndex("by_createdAt")
+      .order("desc")
+      .take(limit * 3);
+    const filtered = docs.filter((d) => d.provider === "buffer").slice(0, limit);
+    return await Promise.all(
+      filtered.map(async (d) => {
+        const [offer, channel] = await Promise.all([
+          ctx.db.get(d.offerId),
+          d.channelId ? ctx.db.get(d.channelId) : Promise.resolve(null),
+        ]);
+        return {
+          ...d,
+          offerTitle: offer?.title ?? "Oferta removida",
+          offerStore: offer?.store ?? "",
+          offerPrice: offer?.price ?? 0,
+          offerImageUrl: offer?.imageUrl ?? "",
+          offerUrl: offer?.urlAffiliate ?? "",
+          channelName: channel?.name ?? d.destination,
+          channelNetwork: channel?.network ?? "buffer",
+        };
+      })
+    );
+  },
+});
+
+export const getUnifiedPipeline = query({
+  args: {
+    channelId: v.optional(v.id("channels")),
+    brandId: v.optional(v.id("brands")),
+    limit: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx);
+    const limit = Math.min(200, args.limit ?? 100);
+    const allChannels = await ctx.db.query("channels").collect();
+    const channels = allChannels.filter((c) => {
+      if (args.brandId && c.brandId !== args.brandId) return false;
+      if (args.channelId && c._id !== args.channelId) return false;
+      return true;
+    });
+    const channelMap = new Map(allChannels.map((c) => [c._id, c]));
+
+    const recentOffers = await ctx.db.query("offers").order("desc").take(limit);
+    const validOffers = recentOffers.filter(
+      (o) => o.status !== "discarded" && (!args.brandId || o.brandId === args.brandId)
+    );
+
+    const queueByOffer = new Map<
+      string,
+      Array<{ channelId: Doc<"channels">["_id"]; channelName: string; status: "queued" | "sent" | "discarded" }>
+    >();
+    const queuedItems: Array<{
+      queueId: Doc<"channelQueue">["_id"];
+      offerId: Doc<"offers">["_id"];
+      channelId: Doc<"channels">["_id"];
+      channelName: string;
+      channelProvider: Doc<"channels">["provider"];
+      channelNetwork: Doc<"channels">["network"];
+      status: "queued" | "sent" | "discarded";
+      reason: string;
+      updatedAt: number;
+      title: string;
+      store: string;
+      price: number;
+      discountPct: number | null;
+      coupon: string;
+      imageUrl: string;
+      urlAffiliate: string;
+      createdAt: number;
+    }> = [];
+    const sentItems: typeof queuedItems = [];
+    const discardedItems: typeof queuedItems = [];
+
+    for (const ch of channels) {
+      for (const bucket of ["queued", "sent", "discarded"] as const) {
+        const rows = await ctx.db
+          .query("channelQueue")
+          .withIndex("by_channel_status", (q) => q.eq("channelId", ch._id).eq("status", bucket))
+          .order("desc")
+          .take(limit);
+
+        for (const r of rows) {
+          const offer = await ctx.db.get(r.offerId);
+          if (!offer) continue;
+          if (bucket === "queued" && offer.status === "discarded") continue;
+
+          const destList = queueByOffer.get(offer._id) ?? [];
+          destList.push({ channelId: ch._id, channelName: ch.name, status: bucket });
+          queueByOffer.set(offer._id, destList);
+
+          const card = {
+            queueId: r._id,
+            offerId: offer._id,
+            channelId: ch._id,
+            channelName: ch.name,
+            channelProvider: ch.provider,
+            channelNetwork: ch.network,
+            status: bucket,
+            reason: r.reason,
+            updatedAt: r.updatedAt,
+            title: offer.title,
+            store: offer.store,
+            price: offer.price,
+            discountPct: offer.discountPct ?? null,
+            coupon: offer.coupon,
+            imageUrl: offer.imageUrl,
+            urlAffiliate: offer.urlAffiliate,
+            createdAt: offer.createdAt,
+          };
+          if (bucket === "queued") queuedItems.push(card);
+          else if (bucket === "sent") sentItems.push(card);
+          else discardedItems.push(card);
+        }
+      }
+    }
+
+    queuedItems.sort((a, b) => b.createdAt - a.createdAt);
+    sentItems.sort((a, b) => b.updatedAt - a.updatedAt);
+    discardedItems.sort((a, b) => b.updatedAt - a.updatedAt);
+
+    const arrived = validOffers.map((o) => ({
+      offerId: o._id,
+      title: o.title,
+      store: o.store,
+      price: o.price,
+      discountPct: o.discountPct ?? null,
+      coupon: o.coupon,
+      imageUrl: o.imageUrl,
+      urlAffiliate: o.urlAffiliate,
+      status: o.status,
+      autoApproved: Boolean(o.autoApproved),
+      createdAt: o.createdAt,
+      destinations: queueByOffer.get(o._id) ?? [],
+      channelName: channelMap.get(channels[0]?._id as never)?.name ?? "",
+    }));
+
+    return {
+      arrived: arrived.slice(0, limit),
+      queued: queuedItems.slice(0, limit),
+      sent: sentItems.slice(0, limit),
+      discarded: discardedItems.slice(0, limit),
+      totals: {
+        arrived: arrived.length,
+        queued: queuedItems.length,
+        sent: sentItems.length,
+        discarded: discardedItems.length,
+      },
+    };
+  },
+});
+
+export const previewRules = query({
+  args: {
+    provider: v.union(v.literal("buffer"), v.literal("telegram")),
+    rules: v.any(),
+  },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx);
+    const since = Date.now() - 3 * 86_400_000;
+    const recent = await ctx.db.query("offers").order("desc").take(600);
+    const offers = recent.filter((o) => o.status !== "discarded" && o.createdAt >= since);
+
+    let socialRules: SocialRules | undefined;
+    let telegramRules: TelegramRules | undefined;
+    let pseudoChannel: Pick<
+      Doc<"channels">,
+      "provider" | "stores" | "niches" | "minDiscount" | "minPrice" | "maxPrice"
+    >;
+
+    if (args.provider === "buffer") {
+      const parsed = validateSocialRules(args.rules);
+      if ("error" in parsed) throw new Error(parsed.error);
+      socialRules = parsed.rules;
+      pseudoChannel = {
+        provider: "buffer",
+        stores: parsed.rules.stores,
+        niches: parsed.rules.niches,
+        minDiscount: parsed.rules.minDiscount,
+        minPrice: parsed.rules.minPrice,
+        maxPrice: parsed.rules.maxPrice,
+      };
+    } else {
+      const parsed = validateTelegramRules(args.rules);
+      if ("error" in parsed) throw new Error(parsed.error);
+      telegramRules = parsed.rules;
+      pseudoChannel = {
+        provider: "telegram",
+        stores: parsed.rules.stores,
+        niches: parsed.rules.niches,
+        minDiscount: parsed.rules.minDiscountPct,
+        minPrice: parsed.rules.minPrice,
+        maxPrice: parsed.rules.maxPrice,
+      };
+    }
+
+    const reasonsMap = new Map<string, number>();
+    const bestOffers: Array<{
+      id: Doc<"offers">["_id"];
+      title: string;
+      store: string;
+      price: number;
+      imageUrl: string;
+      score: number;
+      discountPct: number;
+    }> = [];
+    const buckets = Array.from({ length: 10 }, () => 0);
+
+    for (const o of offers) {
+      const { score } = scoreOffer({
+        title: o.title,
+        store: o.store,
+        price: o.price,
+        oldPrice: o.oldPrice ?? null,
+        discountPct: o.discountPct ?? null,
+        coupon: o.coupon,
+        imageUrl: o.imageUrl,
+      });
+      buckets[Math.min(9, Math.floor(score / 10))]!++;
+      const reason = discardReasonForChannel(pseudoChannel, o, socialRules, telegramRules);
+      if (reason) {
+        const key = reason
+          .replace(/^Nota \d+ .*/, "Nota abaixo do mínimo")
+          .replace(/^Desconto \d+% .*/, "Desconto abaixo do mínimo")
+          .replace("Fora do nicho do canal", "Fora dos nichos escolhidos")
+          .replace(/ desmarcada no canal$/, " desmarcada");
+        reasonsMap.set(key, (reasonsMap.get(key) || 0) + 1);
+      } else {
+        bestOffers.push({
+          id: o._id,
+          title: o.title,
+          store: o.store,
+          price: o.price,
+          imageUrl: o.imageUrl,
+          score,
+          discountPct: Number(o.discountPct) || 0,
+        });
+      }
+    }
+
+    bestOffers.sort((a, b) => b.score - a.score);
+    return {
+      analyzed: offers.length,
+      wouldPass: bestOffers.length,
+      perDay: Math.round(bestOffers.length / 3),
+      reasons: Array.from(reasonsMap, ([reason, count]) => ({ reason, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 5),
+      bestOffers: bestOffers.slice(0, 8),
+      buckets,
+    };
+  },
+});
+
 export const getChannelWithCredsInternal = internalQuery({
   args: { id: v.id("channels") },
   handler: async (ctx, args) => {
@@ -552,84 +933,130 @@ export const listActiveAutoInternal = internalQuery({
   },
 });
 
-export const triageAllInternal = internalMutation({
-  args: {},
-  handler: async (ctx) => {
-    const channels = await ctx.db.query("channels").collect();
-    const socialRow = await ctx.db
-      .query("settings")
-      .withIndex("by_key", (q) => q.eq("key", "socialRules"))
-      .first();
-    const parsedSocial = socialRow ? validateSocialRules(socialRow.value) : null;
-    const socialRules: SocialRules =
-      parsedSocial && "rules" in parsedSocial ? parsedSocial.rules : DEFAULT_SOCIAL_RULES;
+export async function triageAll(ctx: MutationCtx) {
+  const channels = await ctx.db.query("channels").collect();
+  const [socialRow, telegramRow] = await Promise.all([
+    ctx.db.query("settings").withIndex("by_key", (q) => q.eq("key", "socialRules")).first(),
+    ctx.db.query("settings").withIndex("by_key", (q) => q.eq("key", "telegramRules")).first(),
+  ]);
+  const parsedSocial = socialRow ? validateSocialRules(socialRow.value) : null;
+  const socialRules: SocialRules =
+    parsedSocial && "rules" in parsedSocial ? parsedSocial.rules : DEFAULT_SOCIAL_RULES;
 
-    const recentOffers = await ctx.db
-      .query("offers")
-      .order("desc")
-      .take(150);
-    const activeOffers = recentOffers.filter((o) => o.status !== "discarded");
+  const parsedTelegram = telegramRow ? validateTelegramRules(telegramRow.value) : null;
+  const telegramRules: TelegramRules =
+    parsedTelegram && "rules" in parsedTelegram ? parsedTelegram.rules : DEFAULT_TELEGRAM_RULES;
 
-    let queued = 0;
-    let discarded = 0;
-    const now = Date.now();
+  const recentOffers = await ctx.db.query("offers").order("desc").take(150);
+  const activeOffers = recentOffers.filter((o) => o.status !== "discarded");
 
-    for (const ch of channels) {
-      if (!ch.active) continue;
-      const rules = ch.provider === "buffer" ? socialRules : undefined;
-      const repeatSince =
-        rules && rules.noRepeatDays > 0 ? now - rules.noRepeatDays * 86_400_000 : 0;
+  let queued = 0;
+  let discarded = 0;
+  const now = Date.now();
 
-      const recentDispatches = repeatSince
-        ? await ctx.db
-            .query("dispatches")
-            .withIndex("by_channel_createdAt", (q) =>
-              q.eq("channelId", ch._id).gte("createdAt", repeatSince)
-            )
-            .collect()
-        : [];
-      const recentSentOfferIds = new Set(
-        recentDispatches
-          .filter((d) => d.status === "sent" || d.status === "simulated")
-          .map((d) => d.offerId)
-      );
+  for (const ch of channels) {
+    if (!ch.active) continue;
+    const sRules = ch.provider === "buffer" ? socialRules : undefined;
+    const tRules = ch.provider === "telegram" ? telegramRules : undefined;
+    const noRepeatDays = sRules?.noRepeatDays ?? tRules?.noRepeatDays ?? 0;
+    const repeatSince = noRepeatDays > 0 ? now - noRepeatDays * 86_400_000 : 0;
 
-      for (const offer of activeOffers) {
-        if (offer.brandId !== ch.brandId) continue;
-        const exists = await ctx.db
-          .query("channelQueue")
-          .withIndex("by_channel_offer", (q) => q.eq("channelId", ch._id).eq("offerId", offer._id))
-          .first();
-        if (exists) continue;
+    const recentDispatches = repeatSince
+      ? await ctx.db
+          .query("dispatches")
+          .withIndex("by_channel_createdAt", (q) =>
+            q.eq("channelId", ch._id).gte("createdAt", repeatSince)
+          )
+          .collect()
+      : [];
+    const recentSentOfferIds = new Set(
+      recentDispatches
+        .filter((d) => d.status === "sent" || d.status === "simulated")
+        .map((d) => d.offerId)
+    );
 
-        let reason = discardReasonForChannel(ch, offer, rules);
-        if (!reason && repeatSince && recentSentOfferIds.size > 0) {
-          for (const prevId of recentSentOfferIds) {
-            if (prevId === offer._id) continue;
-            const prevOffer = await ctx.db.get(prevId);
-            if (prevOffer && prevOffer.title === offer.title) {
-              reason = `Já saiu neste canal nos últimos ${rules!.noRepeatDays} dias`;
-              break;
-            }
+    for (const offer of activeOffers) {
+      if (offer.brandId !== ch.brandId) continue;
+      const exists = await ctx.db
+        .query("channelQueue")
+        .withIndex("by_channel_offer", (q) => q.eq("channelId", ch._id).eq("offerId", offer._id))
+        .first();
+      if (exists) continue;
+
+      let reason = discardReasonForChannel(ch, offer, sRules, tRules);
+      if (!reason && repeatSince && recentSentOfferIds.size > 0) {
+        for (const prevId of recentSentOfferIds) {
+          if (prevId === offer._id) continue;
+          const prevOffer = await ctx.db.get(prevId);
+          if (prevOffer && prevOffer.title === offer.title) {
+            reason = `Já saiu neste canal nos últimos ${noRepeatDays} dias`;
+            break;
           }
         }
+      }
 
-        await ctx.db.insert("channelQueue", {
-          channelId: ch._id,
-          offerId: offer._id,
-          status: reason ? "discarded" : "queued",
-          reason: reason || "",
-          manual: false,
-          createdAt: now,
-          updatedAt: now,
-        });
-        if (reason) discarded++;
-        else queued++;
+      await ctx.db.insert("channelQueue", {
+        channelId: ch._id,
+        offerId: offer._id,
+        status: reason ? "discarded" : "queued",
+        reason: reason || "",
+        manual: false,
+        createdAt: now,
+        updatedAt: now,
+      });
+      if (reason) discarded++;
+      else queued++;
+    }
+  }
+
+  return { queued, discarded };
+}
+
+export async function applyRulesToProviderChannels(
+  ctx: MutationCtx,
+  provider: "buffer" | "telegram",
+  rules: {
+    niches: string[];
+    stores: string[];
+    minDiscount: number;
+    minPrice: number;
+    maxPrice: number;
+    intervalMinutes: number;
+    autoSend?: boolean;
+  },
+  syncMode = false
+): Promise<number> {
+  const channels = await ctx.db.query("channels").collect();
+  const matching = channels.filter((c) => c.provider === provider);
+  for (const ch of matching) {
+    await ctx.db.patch(ch._id, {
+      niches: rules.niches,
+      stores: rules.stores,
+      minDiscount: rules.minDiscount,
+      minPrice: rules.minPrice,
+      maxPrice: rules.maxPrice,
+      intervalMin: Math.max(1, rules.intervalMinutes),
+      ...(syncMode && rules.autoSend !== undefined
+        ? { mode: rules.autoSend ? "auto" : "manual" }
+        : {}),
+    });
+    for (const status of ["queued", "discarded"] as const) {
+      const rows = await ctx.db
+        .query("channelQueue")
+        .withIndex("by_channel_status", (q) => q.eq("channelId", ch._id).eq("status", status))
+        .collect();
+      for (const r of rows) {
+        if (!r.manual) await ctx.db.delete(r._id);
       }
     }
+  }
+  await triageAll(ctx);
+  return matching.length;
+}
 
-    return { queued, discarded };
-  },
+export const triageAllInternal = internalMutation({
+  args: {},
+  handler: async (ctx) => await triageAll(ctx),
 });
 
 export const getNextBatchForChannelInternal = internalQuery({
@@ -712,16 +1139,71 @@ export const checkGuardrailsInternal = internalQuery({
             q.eq("channelId", args.channelId).gte("createdAt", todayStart)
           )
           .collect();
-        const count = chDispatches.filter(
-          (d) => d.status === "sent" || d.status === "simulated"
-        ).length;
-        if (count >= rules.dailyLimit) {
+        const sent = chDispatches.filter((d) => d.status === "sent" || d.status === "simulated");
+        if (sent.length >= rules.dailyLimit) {
           return {
             allowed: false,
             reason: `Limite diário do canal nas redes (${rules.dailyLimit}) atingido.`,
           };
         }
+        if (rules.intervalMinutes > 0 && sent.length > 0) {
+          const latest = Math.max(...sent.map((d) => d.createdAt));
+          const remaining = Math.ceil((rules.intervalMinutes * 60_000 - (Date.now() - latest)) / 1000);
+          if (remaining > 0) {
+            return {
+              allowed: false,
+              waitingInterval: true,
+              reason: `Intervalo de ${rules.intervalMinutes} min nas redes: faltam ${remaining}s.`,
+            };
+          }
+        }
       }
+      return { allowed: true };
+    }
+
+    if (channel.provider === "telegram") {
+      const tgRow = await ctx.db
+        .query("settings")
+        .withIndex("by_key", (q) => q.eq("key", "telegramRules"))
+        .first();
+      const parsedTg = tgRow ? validateTelegramRules(tgRow.value) : null;
+      const tgRules = parsedTg && "rules" in parsedTg ? parsedTg.rules : null;
+      const scheduleStart = tgRules?.scheduleStart ?? args.scheduleStart;
+      const scheduleEnd = tgRules?.scheduleEnd ?? args.scheduleEnd;
+      const dailyLimit = tgRules ? tgRules.dailyLimit : args.dailyLimit;
+      const intervalSeconds = tgRules ? tgRules.intervalSeconds : args.intervalSeconds;
+
+      if (!isWithinScheduleWindow(scheduleStart, scheduleEnd)) {
+        return {
+          allowed: false,
+          reason: `Fora da janela do Telegram (${scheduleStart}–${scheduleEnd}).`,
+        };
+      }
+
+      const todayStart = startOfDaySaoPauloMs();
+      const todayDispatches = await ctx.db
+        .query("dispatches")
+        .withIndex("by_createdAt", (q) => q.gte("createdAt", todayStart))
+        .collect();
+      const sentTelegramToday = todayDispatches.filter(
+        (d) =>
+          d.provider === "telegram" && (d.status === "sent" || d.status === "simulated")
+      );
+      if (dailyLimit > 0 && sentTelegramToday.length >= dailyLimit) {
+        return { allowed: false, reason: `Limite diário do Telegram (${dailyLimit}) atingido.` };
+      }
+      if (intervalSeconds > 0 && sentTelegramToday.length > 0) {
+        const latest = Math.max(...sentTelegramToday.map((d) => d.createdAt));
+        const remaining = Math.ceil((intervalSeconds * 1000 - (Date.now() - latest)) / 1000);
+        if (remaining > 0) {
+          return {
+            allowed: false,
+            waitingInterval: true,
+            reason: `Intervalo de ${intervalSeconds}s entre envios no Telegram: faltam ${remaining}s.`,
+          };
+        }
+      }
+      return { allowed: true };
     }
 
     if (!isWithinScheduleWindow(args.scheduleStart, args.scheduleEnd)) {
@@ -739,7 +1221,7 @@ export const checkGuardrailsInternal = internalQuery({
     const sentToday = todayDispatches.filter(
       (d) => d.status === "sent" || d.status === "simulated"
     );
-    if (sentToday.length >= args.dailyLimit) {
+    if (args.dailyLimit > 0 && sentToday.length >= args.dailyLimit) {
       return { allowed: false, reason: `Limite diário de ${args.dailyLimit} envios atingido.` };
     }
 

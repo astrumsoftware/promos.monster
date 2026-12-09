@@ -1,8 +1,10 @@
-import { classifyNiches } from "@promos.monster/core";
+import { classifyNiches, evaluateTelegramAutoApproval } from "@promos.monster/core";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
+import type { AutomationConfig } from "./automation";
+import { DEFAULT_AUTOMATION } from "./automation";
 import { requireAdmin } from "./users";
 
 function normalizeTitleForDedup(title: string): string {
@@ -118,6 +120,76 @@ export const list = query({
   },
 });
 
+export const getStatusCounts = query({
+  args: { brandId: v.optional(v.id("brands")) },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx);
+    const docs = args.brandId
+      ? await ctx.db
+          .query("offers")
+          .withIndex("by_brand_status", (q) => q.eq("brandId", args.brandId!))
+          .collect()
+      : await ctx.db.query("offers").collect();
+    let newCount = 0;
+    let approved = 0;
+    let sent = 0;
+    let discarded = 0;
+    for (const o of docs) {
+      if (o.status === "new") newCount++;
+      else if (o.status === "approved") approved++;
+      else if (o.status === "sent") sent++;
+      else if (o.status === "discarded") discarded++;
+    }
+    return { new: newCount, approved, sent, discarded, total: docs.length };
+  },
+});
+
+export const update = mutation({
+  args: {
+    id: v.id("offers"),
+    title: v.optional(v.string()),
+    price: v.optional(v.number()),
+    oldPrice: v.optional(v.number()),
+    discountPct: v.optional(v.number()),
+    coupon: v.optional(v.string()),
+    status: v.optional(
+      v.union(v.literal("new"), v.literal("approved"), v.literal("sent"), v.literal("discarded"))
+    ),
+  },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx);
+    const existing = await ctx.db.get(args.id);
+    if (!existing) throw new Error("Oferta não encontrada.");
+
+    const patch: Record<string, unknown> = {};
+    if (args.title !== undefined && args.title.trim()) {
+      patch.title = args.title.trim().slice(0, 140);
+    }
+    if (args.price !== undefined) {
+      if (!Number.isFinite(args.price) || args.price < 0) throw new Error("Preço inválido.");
+      patch.price = args.price;
+    }
+    if (args.oldPrice !== undefined) {
+      patch.oldPrice = args.oldPrice > 0 ? args.oldPrice : undefined;
+    }
+    if (args.discountPct !== undefined) {
+      patch.discountPct = args.discountPct > 0 ? Math.min(99, Math.round(args.discountPct)) : undefined;
+    }
+    if (args.coupon !== undefined) {
+      patch.coupon = args.coupon.trim().toUpperCase();
+    }
+    if (args.status !== undefined) {
+      patch.status = args.status;
+      if (args.status === "sent" && !existing.sentAt) {
+        patch.sentAt = Date.now();
+      }
+    }
+
+    await ctx.db.patch(args.id, patch);
+    return await ctx.db.get(args.id);
+  },
+});
+
 export const updateStatus = mutation({
   args: {
     id: v.id("offers"),
@@ -177,6 +249,8 @@ export const ingestOfferInternal = internalMutation({
     originLabel: v.string(),
     originalText: v.string(),
     status: v.optional(v.union(v.literal("new"), v.literal("approved"))),
+    autoApproved: v.optional(v.boolean()),
+    autoApproveReason: v.optional(v.string()),
     createdAt: v.optional(v.number()),
     dedupWindowHours: v.optional(v.number()),
   },
@@ -237,6 +311,10 @@ export const ingestOfferInternal = internalMutation({
       hashDedup: args.hashDedup,
       niches: Array.from(niches),
       status: args.status ?? "new",
+      ...(args.autoApproved !== undefined ? { autoApproved: args.autoApproved } : {}),
+      ...(args.autoApproveReason !== undefined
+        ? { autoApproveReason: args.autoApproveReason }
+        : {}),
       clicks: 0,
       originLabel: args.originLabel,
       originalText: args.originalText.slice(0, 2000),
@@ -279,6 +357,72 @@ export const ingestOfferInternal = internalMutation({
     });
 
     return { inserted: true as const, duplicate: false as const, offerId };
+  },
+});
+
+export const autoApproveEligibleInternal = internalMutation({
+  args: {},
+  handler: async (ctx): Promise<{ approved: number }> => {
+    const [autoRow, shopeeIdRow, shopeeSecretRow, brands] = await Promise.all([
+      ctx.db.query("settings").withIndex("by_key", (q) => q.eq("key", "automationConfig")).first(),
+      ctx.db.query("settings").withIndex("by_key", (q) => q.eq("key", "shopeeAppId")).first(),
+      ctx.db.query("settings").withIndex("by_key", (q) => q.eq("key", "shopeeSecret")).first(),
+      ctx.db.query("brands").collect(),
+    ]);
+
+    const autoCfg: AutomationConfig = {
+      ...DEFAULT_AUTOMATION,
+      ...((autoRow?.value ?? {}) as Partial<AutomationConfig>),
+    };
+    if (!autoCfg.telegramAutoApprove) return { approved: 0 };
+
+    const shopeeApiActive = Boolean(shopeeIdRow?.value && shopeeSecretRow?.value);
+    const brandMap = new Map(brands.map((b) => [b._id, b]));
+    const newOffers = await ctx.db
+      .query("offers")
+      .withIndex("by_status_createdAt", (q) => q.eq("status", "new"))
+      .order("desc")
+      .take(150);
+
+    let approved = 0;
+    for (const offer of newOffers) {
+      const brand = brandMap.get(offer.brandId);
+      const evalRes = evaluateTelegramAutoApproval(
+        {
+          price: offer.price,
+          oldPrice: offer.oldPrice ?? null,
+          discountPct: offer.discountPct ?? null,
+          urlOriginal: offer.urlOriginal,
+          urlAffiliate: offer.urlAffiliate,
+        },
+        brand
+          ? {
+              amazonTag: brand.amazonTag,
+              shopeeId: brand.shopeeId,
+              mercadolivreTag: brand.mercadolivreTag,
+              aliexpressId: brand.aliexpressId,
+              awinId: brand.awinId,
+            }
+          : null,
+        {
+          enabled: autoCfg.telegramAutoApprove,
+          requireOwnTag: autoCfg.telegramRequireOwnTag,
+          minDiscountPct: autoCfg.telegramMinDiscountPct,
+        },
+        { shopeeApiActive }
+      );
+
+      if (evalRes.approved) {
+        await ctx.db.patch(offer._id, {
+          status: "approved",
+          autoApproved: true,
+          autoApproveReason: evalRes.reason,
+        });
+        approved++;
+      }
+    }
+
+    return { approved };
   },
 });
 

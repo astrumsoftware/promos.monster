@@ -30,6 +30,10 @@ export default defineSchema({
     aliexpressId: v.string(),
     awinId: v.string(),
     messageTemplate: v.string(),
+    telegramTemplate: v.optional(v.string()),
+    handle: v.optional(v.string()),
+    logoUrl: v.optional(v.string()),
+    logoStorageId: v.optional(v.id("_storage")),
     active: v.boolean(),
     createdAt: v.number(),
   }).index("by_slug", ["slug"]),
@@ -92,6 +96,8 @@ export default defineSchema({
       v.literal("sent"),
       v.literal("discarded")
     ),
+    autoApproved: v.optional(v.boolean()),
+    autoApproveReason: v.optional(v.string()),
     clicks: v.number(),
     originLabel: v.string(),
     originalText: v.string(),
@@ -118,7 +124,7 @@ export default defineSchema({
 
   channels: defineTable({
     brandId: v.id("brands"),
-    provider: v.union(v.literal("telegram"), v.literal("buffer")),
+    provider: v.union(v.literal("telegram"), v.literal("buffer"), v.literal("webhook")),
     network: v.union(
       v.literal("telegram"),
       v.literal("instagram"),
@@ -126,10 +132,12 @@ export default defineSchema({
       v.literal("threads"),
       v.literal("bluesky"),
       v.literal("facebook"),
-      v.literal("linkedin")
+      v.literal("linkedin"),
+      v.literal("webhook")
     ),
     name: v.string(),
     destinationId: v.string(),
+    endpoint: v.optional(v.string()),
     botToken: v.optional(v.string()),
     bufferAccountId: v.optional(v.id("bufferAccounts")),
     niches: v.array(v.string()),
@@ -316,7 +324,24 @@ export default defineSchema({
     name: v.string(),
     tokenHash: v.string(),
     prefix: v.string(),
+    scopes: v.optional(v.string()),
+    active: v.optional(v.boolean()),
     lastUsedAt: v.optional(v.number()),
     createdAt: v.number(),
   }).index("by_tokenHash", ["tokenHash"]),
+
+  crmLeads: defineTable({
+    name: v.string(),
+    phone: v.string(),
+    telegramChatId: v.optional(v.string()),
+    tags: v.array(v.string()),
+    desiredProduct: v.string(),
+    maxPrice: v.number(),
+    status: v.union(v.literal("active"), v.literal("notified"), v.literal("converted")),
+    notes: v.string(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_status_createdAt", ["status", "createdAt"])
+    .index("by_phone", ["phone"]),
 });
