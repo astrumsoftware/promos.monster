@@ -455,7 +455,7 @@ export function SocialRulesPanel({
     const recent = sampleOffers.filter((o) => o.createdAt >= threeDaysAgo);
     const pool = recent.length > 0 ? recent : sampleOffers;
 
-    const buckets = new Array<number>(10).fill(0);
+    const buckets = Array.from({ length: 10 }, () => 0);
     const reasonCounts = new Map<string, number>();
     const passing: Array<{
       id: string;
