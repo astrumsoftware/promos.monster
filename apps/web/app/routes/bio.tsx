@@ -1,9 +1,25 @@
 import { api } from "@promos.monster/backend/api";
 import { STORE_NAMES, formatBRL, type DetectedStore } from "@promos.monster/core";
 import { useQuery } from "convex/react";
-import { Check, Copy, ExternalLink, Flame } from "lucide-react";
-import { useState } from "react";
+import {
+  ArrowLeft,
+  BellRing,
+  Check,
+  Copy,
+  ExternalLink,
+  Flame,
+  Search,
+  Sparkles,
+  Ticket,
+  X,
+} from "lucide-react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
+import { STORE_STYLES } from "~/components/coupons/coupon-art";
+import { CouponShowcase } from "~/components/coupons/coupon-showcase";
+import { ThemePill } from "~/components/layout/theme";
+import { formatRelativeTime, getContrastTextColor } from "~/components/public/public-helpers";
+import { AvatarLogo } from "~/components/ui/avatar-logo";
 
 export function meta() {
   return [{ title: "Link na Bio · Promos Monster" }];
@@ -12,99 +28,306 @@ export function meta() {
 export default function BioPage() {
   const config = useQuery(api.settings.getBioConfig);
   const offers = useQuery(api.offers.listBioOffers);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const coupons = useQuery(api.coupons.listPublic, { limit: 6 });
 
-  const brandName = config?.handle || config?.brandName || "@promosmonster";
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [selectedStore, setSelectedStore] = useState("");
+
+  const brandHandle = config?.handle || config?.brandName || "@promosmonster";
   const accentColor = config?.color || "#b45309";
+  const accentFg = getContrastTextColor(accentColor);
+  const configLoading = config === undefined;
 
   function copyCoupon(id: string, code: string) {
     void navigator.clipboard?.writeText(code);
     setCopiedId(id);
-    setTimeout(() => setCopiedId((cur) => (cur === id ? null : cur)), 1600);
+    setTimeout(() => setCopiedId((cur) => (cur === id ? null : cur)), 1800);
   }
 
-  return (
-    <div className="min-h-screen bg-canvas px-4 py-8 text-ink">
-      <div className="mx-auto max-w-2xl space-y-6">
-        <header className="flex flex-col items-center text-center">
-          {config?.logo ? (
-            <img
-              src={config.logo}
-              alt={brandName}
-              className="mb-3 h-14 max-w-[200px] object-contain"
-            />
-          ) : (
-            <div
-              className="mb-3 flex size-16 items-center justify-center rounded-full font-display text-2xl font-bold text-white shadow-[var(--shadow-card)]"
-              style={{ backgroundColor: accentColor }}
-            >
-              {brandName.replace(/^@/, "").slice(0, 1).toUpperCase()}
-            </div>
-          )}
-          <h1 className="font-display text-xl font-bold tracking-tight text-ink">{brandName}</h1>
-          <p className="mt-1 text-sm text-ink-2">
-            {offers && offers.length > 0
-              ? `As ${offers.length} ofertas que passaram nos stories`
-              : "Ofertas dos stories"}
-          </p>
-        </header>
+  const availableStores = useMemo(() => {
+    if (!offers) return [];
+    const seen = new Set<string>();
+    for (const o of offers) {
+      if (o.store) seen.add(o.store);
+    }
+    return Array.from(seen);
+  }, [offers]);
 
-        {offers === undefined ? (
-          <p className="py-12 text-center text-sm text-ink-3">Carregando...</p>
-        ) : offers.length === 0 ? (
-          <div className="surface-card flex flex-col items-center gap-4 px-6 py-12 text-center text-sm text-ink-2">
-            <p>Nenhuma oferta nos stories desta semana. A vitrine pública segue atualizada.</p>
-            <Link to="/" className="btn-secondary">
-              Ver a vitrine
+  const filteredOffers = useMemo(() => {
+    if (!offers) return undefined;
+    const q = search.trim().toLowerCase();
+    return offers.filter((offer) => {
+      if (selectedStore && offer.store !== selectedStore) return false;
+      if (q && !offer.title.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [offers, search, selectedStore]);
+
+  return (
+    <div className="min-h-screen bg-canvas px-4 py-5 text-ink sm:py-8">
+      <div className="mx-auto max-w-2xl space-y-5">
+        <div className="flex items-center justify-between gap-3">
+          <Link
+            to="/"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-xs font-semibold text-ink-2 transition hover:border-line-strong hover:text-ink"
+          >
+            <ArrowLeft className="size-3.5" />
+            <span>Vitrine</span>
+          </Link>
+          <ThemePill />
+        </div>
+
+        <header className="surface-card hatch-bg px-5 py-6 text-center">
+          {configLoading ? (
+            <div className="flex flex-col items-center">
+              <div className="mb-3.5 size-16 animate-pulse rounded-2xl bg-subtle" />
+              <div className="h-7 w-40 animate-pulse rounded-lg bg-subtle" />
+              <div className="mt-2 h-4 w-56 animate-pulse rounded bg-subtle" />
+            </div>
+          ) : (
+            <>
+              <div
+                className="mx-auto mb-3.5 flex size-16 items-center justify-center overflow-hidden rounded-2xl p-1 shadow-[var(--shadow-sm)]"
+                style={{
+                  backgroundColor: config?.logo ? "var(--bg-surface)" : accentColor,
+                  border: `2px solid ${accentColor}`,
+                }}
+              >
+                {config?.logo ? (
+                  <img
+                    src={config.logo}
+                    alt={brandHandle}
+                    className="h-full w-full rounded-xl object-contain"
+                  />
+                ) : (
+                  <AvatarLogo size={48} />
+                )}
+              </div>
+
+              <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
+                {brandHandle}
+              </h1>
+              <p className="mt-1 text-sm text-ink-2">
+                {offers && offers.length > 0
+                  ? `As ${offers.length} ofertas que passaram nos stories`
+                  : "Ofertas selecionadas dos stories"}
+              </p>
+            </>
+          )}
+
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <Link
+              to="/"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 text-xs font-semibold text-ink transition hover:border-brand hover:text-brand"
+            >
+              <Sparkles className="size-3.5 text-brand" />
+              <span>Ver vitrine completa</span>
+            </Link>
+            <Link
+              to="/rastrear"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-subtle px-3.5 text-xs font-semibold text-ink-2 transition hover:text-ink"
+            >
+              <BellRing className="size-3.5" />
+              <span>Rastrear preços</span>
             </Link>
           </div>
+        </header>
+
+        <main className="space-y-5">
+          {coupons && coupons.length > 0 && (
+            <CouponShowcase coupons={coupons} eyebrow="CUPONS ATIVOS AGORA" compact />
+          )}
+
+        {offers && offers.length > 0 && (
+          <section className="space-y-2.5" aria-label="Filtrar ofertas dos stories">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-3" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Buscar oferta dos stories..."
+                aria-label="Buscar oferta dos stories"
+                className="field-input pl-10 pr-9"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  aria-label="Limpar busca"
+                  className="absolute right-2.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-full text-ink-3 transition hover:bg-subtle hover:text-ink"
+                >
+                  <X className="size-3.5" />
+                </button>
+              )}
+            </div>
+
+            {availableStores.length > 1 && (
+              <div className="scroll-chips flex gap-1.5 overflow-x-auto pb-0.5">
+                <button
+                  type="button"
+                  onClick={() => setSelectedStore("")}
+                  className={`h-8 shrink-0 rounded-full px-3 text-xs font-semibold transition ${
+                    selectedStore === ""
+                      ? "bg-action text-action-text shadow-xs"
+                      : "border border-line-strong bg-surface text-ink-2 hover:bg-subtle hover:text-ink"
+                  }`}
+                >
+                  Todas ({offers.length})
+                </button>
+                {availableStores.map((storeId) => {
+                  const active = selectedStore === storeId;
+                  const label = STORE_NAMES[(storeId as DetectedStore) || "outra"] || storeId;
+                  return (
+                    <button
+                      key={storeId}
+                      type="button"
+                      onClick={() => setSelectedStore(active ? "" : storeId)}
+                      className={`h-8 shrink-0 rounded-full px-3 text-xs font-semibold transition ${
+                        active
+                          ? "bg-action text-action-text shadow-xs"
+                          : "border border-line-strong bg-surface text-ink-2 hover:bg-subtle hover:text-ink"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
+
+        {filteredOffers === undefined ? (
+          <div
+            className="grid gap-3.5 sm:grid-cols-2 sm:gap-4"
+            role="status"
+            aria-label="Carregando ofertas dos stories"
+          >
+            {Array.from({ length: 4 }, (_, i) => (
+              <div
+                key={i}
+                className="surface-card flex flex-row overflow-hidden sm:flex-col"
+              >
+                <div className="w-28 shrink-0 animate-pulse bg-subtle sm:aspect-[4/3] sm:w-full" />
+                <div className="flex flex-1 flex-col justify-between gap-2.5 p-3.5 sm:p-4">
+                  <div className="space-y-2">
+                    <div className="h-3 w-20 animate-pulse rounded bg-subtle" />
+                    <div className="h-4 w-full animate-pulse rounded bg-subtle" />
+                    <div className="h-4 w-2/3 animate-pulse rounded bg-subtle" />
+                  </div>
+                  <div className="h-9 w-full animate-pulse rounded-[10px] bg-subtle" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : offers && offers.length === 0 ? (
+          <div className="surface-card flex flex-col items-center gap-4 px-6 py-12 text-center text-sm text-ink-2">
+            <Flame className="size-8 text-brand opacity-70" />
+            <p className="max-w-sm">
+              Nenhuma oferta nos stories desta semana. A vitrine pública segue atualizada com os achados do dia.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <Link to="/" className="btn-primary">
+                Ver a vitrine
+              </Link>
+              <Link to="/rastrear" className="btn-secondary">
+                Rastrear produto
+              </Link>
+            </div>
+          </div>
+        ) : filteredOffers.length === 0 ? (
+          <div className="surface-card flex flex-col items-center gap-3 px-6 py-10 text-center">
+            <p className="text-sm font-semibold text-ink">Nenhuma oferta encontrada com esse filtro.</p>
+            <p className="text-xs text-ink-3">Limpe a busca para ver todos os links dos stories.</p>
+            <button
+              type="button"
+              onClick={() => {
+                setSearch("");
+                setSelectedStore("");
+              }}
+              className="btn-secondary mt-1"
+            >
+              Limpar busca
+            </button>
+          </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
-            {offers.map((offer) => {
+          <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-4">
+            {filteredOffers.map((offer) => {
               const storeName =
                 STORE_NAMES[(offer.store as DetectedStore) || "outra"] || offer.store;
+              const storeStyle = STORE_STYLES[offer.store] || STORE_STYLES.outra!;
               const copied = copiedId === offer._id;
+              const relativeTime = formatRelativeTime(offer.sentAt ?? offer.createdAt);
+              const href = `/ir/${offer._id}`;
+
               return (
-                <article key={offer._id} className="surface-card surface-card-hover flex flex-col overflow-hidden">
-                  <div className="relative aspect-square w-full border-b border-line bg-white">
+                <article
+                  key={offer._id}
+                  className="group surface-card surface-card-hover flex flex-row overflow-hidden sm:flex-col"
+                >
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noreferrer sponsored"
+                    aria-label={`Abrir ${offer.title} na ${storeName}`}
+                    className="relative block w-28 shrink-0 overflow-hidden border-r border-line bg-white sm:aspect-[4/3] sm:w-full sm:border-b sm:border-r-0"
+                  >
                     {offer.imageUrl ? (
                       <img
                         src={offer.imageUrl}
                         alt={offer.title}
-                        className="h-full w-full object-contain p-4"
+                        className="h-full w-full object-contain p-2.5 transition-transform duration-300 group-hover:scale-[1.03] sm:p-4"
                         loading="lazy"
                       />
                     ) : (
-                      <div className="grid h-full w-full place-items-center text-ink-3">
-                        <Flame className="size-8 opacity-40" />
+                      <div className="grid h-full w-full place-items-center bg-subtle text-ink-3">
+                        <Flame className="size-7 opacity-40" />
                       </div>
                     )}
-                    {offer.discountPct ? (
+                    {offer.discountPct && offer.discountPct > 0 ? (
                       <span
-                        className="pill-badge absolute left-3 top-3 text-white"
-                        style={{ backgroundColor: accentColor }}
+                        className="absolute left-2 top-2 rounded-full px-2 py-0.5 font-mono text-[10px] font-bold shadow-xs sm:left-3 sm:top-3 sm:px-2.5 sm:text-[11px]"
+                        style={{ backgroundColor: accentColor, color: accentFg }}
                       >
                         -{offer.discountPct}%
                       </span>
                     ) : null}
-                  </div>
+                  </a>
 
-                  <div className="flex flex-1 flex-col justify-between gap-2.5 p-4">
+                  <div className="flex min-w-0 flex-1 flex-col justify-between gap-2.5 p-3.5 sm:p-4">
                     <div>
-                      <span className="text-xs font-semibold" style={{ color: accentColor }}>
-                        {storeName}
-                      </span>
-                      <h2 className="mt-1 line-clamp-2 min-h-10 text-sm font-semibold leading-snug text-ink">
-                        {offer.title}
-                      </h2>
-                      <div className="mt-2 flex items-baseline gap-2">
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-ink-2">
+                          <span
+                            className="size-2 shrink-0 rounded-full"
+                            style={{ backgroundColor: storeStyle.accent || storeStyle.bg }}
+                            aria-hidden="true"
+                          />
+                          <span className="truncate">{storeName}</span>
+                        </span>
+                        {relativeTime && (
+                          <span className="shrink-0 text-ink-3">{relativeTime}</span>
+                        )}
+                      </div>
+
+                      <a href={href} target="_blank" rel="noreferrer sponsored" className="block">
+                        <h2 className="mt-1 line-clamp-2 min-h-[38px] text-[13.5px] font-semibold leading-snug text-ink transition-colors group-hover:text-brand sm:text-sm sm:min-h-10">
+                          {offer.title}
+                        </h2>
+                      </a>
+
+                      <div className="mt-1.5 flex flex-wrap items-baseline gap-2">
                         {offer.price > 0 && (
-                          <strong className="font-display text-xl font-bold text-ink">
+                          <strong className="font-display text-lg font-extrabold tracking-tight text-ink tabular-nums sm:text-xl">
                             {formatBRL(offer.price)}
                           </strong>
                         )}
                         {offer.oldPrice && offer.oldPrice > offer.price ? (
-                          <s className="font-mono text-xs text-ink-3">{formatBRL(offer.oldPrice)}</s>
+                          <s className="font-mono text-[11px] text-ink-3 sm:text-xs">
+                            {formatBRL(offer.oldPrice)}
+                          </s>
                         ) : null}
                       </div>
 
@@ -112,25 +335,34 @@ export default function BioPage() {
                         <button
                           type="button"
                           onClick={() => copyCoupon(offer._id, offer.coupon)}
-                          aria-label={copied ? `Cupom ${offer.coupon} copiado` : `Copiar cupom ${offer.coupon}`}
-                          className="mt-2.5 inline-flex w-fit items-center gap-1.5 rounded-[8px] border border-dashed bg-subtle px-2.5 py-1 font-mono text-xs font-semibold text-ink"
-                          style={{ borderColor: accentColor }}
+                          aria-label={
+                            copied ? `Cupom ${offer.coupon} copiado` : `Copiar cupom ${offer.coupon}`
+                          }
+                          className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-[8px] border border-dashed border-line-strong bg-subtle px-2.5 py-1 font-mono text-[11px] font-semibold text-ink transition hover:border-brand sm:text-xs"
                         >
-                          <span>Cupom {offer.coupon}</span>
-                          {copied ? <Check className="size-3 text-ok" /> : <Copy className="size-3 text-ink-3" />}
+                          <Ticket className="size-3 shrink-0 text-brand" />
+                          <span className="truncate">{offer.coupon}</span>
+                          {copied ? (
+                            <span className="inline-flex shrink-0 items-center gap-0.5 text-ok">
+                              <Check className="size-3" />
+                              <span>Copiado!</span>
+                            </span>
+                          ) : (
+                            <Copy className="size-3 shrink-0 text-ink-3" />
+                          )}
                         </button>
                       )}
                     </div>
 
                     <a
-                      href={`/ir/${offer._id}`}
+                      href={href}
                       target="_blank"
                       rel="noreferrer sponsored"
-                      className="btn-primary mt-1 w-full text-white"
-                      style={{ backgroundColor: accentColor }}
+                      className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-[11px] px-3.5 text-xs font-semibold shadow-xs transition hover:opacity-95 sm:min-h-11 sm:text-sm"
+                      style={{ backgroundColor: accentColor, color: accentFg }}
                     >
-                      <span>Ver na {storeName}</span>
-                      <ExternalLink className="size-3.5" />
+                      <span className="truncate">Ver na {storeName}</span>
+                      <ExternalLink className="size-3.5 shrink-0" />
                     </a>
                   </div>
                 </article>
@@ -138,8 +370,9 @@ export default function BioPage() {
             })}
           </div>
         )}
+        </main>
 
-        <footer className="pb-6 text-center text-xs text-ink-3">
+        <footer className="border-t border-line pt-5 pb-6 text-center text-xs text-ink-3">
           Preços e estoque podem mudar a qualquer momento. Contém links de afiliado.
         </footer>
       </div>

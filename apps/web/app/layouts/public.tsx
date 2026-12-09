@@ -16,7 +16,7 @@ export default function PublicLayout() {
   const brandHandle = vitrineConfig?.brandHandle || "@promosmonster";
 
   return (
-    <div className="min-h-screen text-ink">
+    <div className="flex min-h-screen flex-col text-ink">
       <header className="sticky top-0 z-30 border-b border-line bg-surface/92 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-6">
@@ -111,14 +111,19 @@ export default function PublicLayout() {
           </div>
         </div>
 
-        <nav className="flex items-center justify-between border-t border-line px-3 sm:hidden" aria-label="Principal">
+        <nav
+          className="flex items-center justify-between gap-2 border-t border-line px-3 sm:hidden"
+          aria-label="Principal"
+        >
           <div className="flex flex-1">
             <NavLink
               to="/"
               end
               className={({ isActive }) =>
-                `flex flex-1 items-center justify-center py-2.5 text-sm font-semibold ${
-                  isActive ? "text-brand" : "text-ink-2"
+                `flex flex-1 items-center justify-center border-b-2 py-2.5 text-sm font-semibold transition-colors ${
+                  isActive
+                    ? "border-brand text-ink"
+                    : "border-transparent text-ink-2 hover:text-ink"
                 }`
               }
             >
@@ -127,8 +132,10 @@ export default function PublicLayout() {
             <NavLink
               to="/rastrear"
               className={({ isActive }) =>
-                `flex flex-1 items-center justify-center gap-1.5 py-2.5 text-sm font-semibold ${
-                  isActive ? "text-brand" : "text-ink-2"
+                `flex flex-1 items-center justify-center gap-1.5 border-b-2 py-2.5 text-sm font-semibold transition-colors ${
+                  isActive
+                    ? "border-brand text-ink"
+                    : "border-transparent text-ink-2 hover:text-ink"
                 }`
               }
             >
@@ -136,13 +143,35 @@ export default function PublicLayout() {
               Rastrear
             </NavLink>
           </div>
-          <ThemePill className="inline-flex scale-90" />
+          <ThemePill className="inline-flex shrink-0" />
         </nav>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 sm:py-8">
         <Outlet />
       </main>
+
+      <footer className="border-t border-line bg-surface/60">
+        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 text-xs text-ink-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="font-display font-bold text-ink">{brandName}</span>
+            <span className="font-mono">{brandHandle}</span>
+            <span aria-hidden="true">·</span>
+            <nav className="flex items-center gap-3" aria-label="Links do rodapé">
+              <Link to="/" className="transition hover:text-ink">
+                Vitrine
+              </Link>
+              <Link to="/bio" className="transition hover:text-ink">
+                Link na Bio
+              </Link>
+              <Link to="/rastrear" className="transition hover:text-ink">
+                Rastrear preços
+              </Link>
+            </nav>
+          </div>
+          <p>Preços e estoque podem mudar a qualquer momento. Contém links de afiliado.</p>
+        </div>
+      </footer>
     </div>
   );
 }
