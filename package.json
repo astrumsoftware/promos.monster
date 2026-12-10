@@ -20,6 +20,9 @@
   "scripts": {
     "dev": "bun run --filter '*' dev",
     "build": "bun run --filter @promos.monster/web build",
+    "ci:build": "bun run --filter @promos.monster/backend dev:setup && bun run --filter @promos.monster/web build",
+    "web:deploy": "bun run --filter @promos.monster/web deploy",
+    "web:preview": "bun run --filter @promos.monster/web preview",
     "test": "bun run --filter @promos.monster/core test",
     "check-types": "bun run --filter '*' check-types",
     "dev:web": "bun run --filter @promos.monster/web dev",
