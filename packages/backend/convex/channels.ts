@@ -442,6 +442,11 @@ export const remove = mutation({
       .withIndex("by_channel", (q) => q.eq("channelId", args.id))
       .first();
     if (tracking) await ctx.db.delete(tracking._id);
+    const landingPages = await ctx.db
+      .query("telegramLandingPages")
+      .withIndex("by_channel", (q) => q.eq("channelId", args.id))
+      .collect();
+    for (const lp of landingPages) await ctx.db.delete(lp._id);
     await ctx.db.delete(args.id);
     return { ok: true };
   },

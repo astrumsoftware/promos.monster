@@ -2,6 +2,7 @@ import { index, layout, prefix, route, type RouteConfig } from "@react-router/de
 
 export default [
   route("bio", "routes/bio.tsx"),
+  route("tg/:slug", "routes/tg.$slug.tsx"),
   route("entrar", "routes/entrar.tsx"),
   layout("layouts/public.tsx", [
     index("routes/home.tsx"),
@@ -14,6 +15,7 @@ export default [
       route("offers", "routes/admin/offers.tsx"),
       route("sources", "routes/admin/sources.tsx"),
       route("connections", "routes/admin/connections.tsx"),
+      route("landing-pages", "routes/admin/landing-pages.tsx"),
       route("social", "routes/admin/social.tsx"),
       route("coupons", "routes/admin/coupons.tsx"),
       route("monitor", "routes/admin/monitor.tsx"),

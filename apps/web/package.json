@@ -7,7 +7,8 @@
     "dev": "react-router dev",
     "build": "react-router build",
     "check-types": "react-router typegen && tsc --noEmit",
-    "deploy": "bun run build && wrangler deploy"
+    "deploy": "bun run build && wrangler deploy",
+    "preview": "bun run build && wrangler preview"
   },
   "dependencies": {
     "@convex-dev/better-auth": "catalog:",

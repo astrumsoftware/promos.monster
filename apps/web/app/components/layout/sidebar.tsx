@@ -7,6 +7,7 @@ import {
   Crosshair,
   Layers,
   LayoutDashboard,
+  LayoutTemplate,
   LogOut,
   Menu as MenuIcon,
   Moon,
@@ -230,6 +231,13 @@ export function Sidebar({
           icon: TrendingUp,
           iconBg: "var(--sec-tracking-bg)",
           iconFg: "var(--sec-tracking-fg)",
+        },
+        {
+          href: "/admin/landing-pages",
+          label: "Páginas Telegram",
+          icon: LayoutTemplate,
+          iconBg: "var(--sec-groups-bg)",
+          iconFg: "var(--sec-groups-fg)",
         },
         {
           href: "/admin/coupons",

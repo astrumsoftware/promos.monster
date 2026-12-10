@@ -344,4 +344,52 @@ export default defineSchema({
   })
     .index("by_status_createdAt", ["status", "createdAt"])
     .index("by_phone", ["phone"]),
+
+  telegramLandingPages: defineTable({
+    channelId: v.id("channels"),
+    brandId: v.id("brands"),
+    slug: v.string(),
+    internalName: v.string(),
+    channelKind: v.union(v.literal("channel"), v.literal("group")),
+    inviteUrl: v.string(),
+    published: v.boolean(),
+    eyebrow: v.string(),
+    headline: v.string(),
+    subheadline: v.string(),
+    ctaLabel: v.string(),
+    ctaSubnote: v.string(),
+    memberCountLabel: v.optional(v.string()),
+    highlights: v.array(
+      v.object({
+        title: v.string(),
+        description: v.string(),
+      })
+    ),
+    faqItems: v.array(
+      v.object({
+        question: v.string(),
+        answer: v.string(),
+      })
+    ),
+    showLiveOffers: v.boolean(),
+    showActiveCoupons: v.boolean(),
+    accentColor: v.optional(v.string()),
+    zaraz: v.object({
+      enabled: v.boolean(),
+      pageviewEvent: v.string(),
+      ctaEvent: v.string(),
+      adConversionEvent: v.optional(v.string()),
+      conversionValue: v.optional(v.number()),
+      currency: v.string(),
+      campaignTag: v.optional(v.string()),
+      utmPassthrough: v.boolean(),
+      customPropertiesJson: v.optional(v.string()),
+    }),
+    ctaClicks: v.number(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_slug", ["slug"])
+    .index("by_channel", ["channelId"])
+    .index("by_published", ["published", "updatedAt"]),
 });

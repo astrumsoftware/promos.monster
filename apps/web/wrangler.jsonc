@@ -6,6 +6,18 @@
   "main": "./workers/app.ts",
   "vars": {
     "VITE_CONVEX_URL": "https://api.promos.monster",
-    "VITE_CONVEX_SITE_URL": "https://auth.promos.monster"
+    "VITE_CONVEX_SITE_URL": "https://auth.promos.monster",
+    "CONVEX_SELF_HOSTED_URL": "https://api.promos.monster",
+    "CONVEX_URL": "https://api.promos.monster",
+    "CONVEX_SITE_URL": "https://auth.promos.monster"
+  },
+  "previews": {
+    "vars": {
+      "VITE_CONVEX_URL": "https://api.promos.monster",
+      "VITE_CONVEX_SITE_URL": "https://auth.promos.monster",
+      "CONVEX_SELF_HOSTED_URL": "https://api.promos.monster",
+      "CONVEX_URL": "https://api.promos.monster",
+      "CONVEX_SITE_URL": "https://auth.promos.monster"
+    }
   }
 }
