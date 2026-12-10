@@ -7,6 +7,7 @@ interface DrawerProps {
   eyebrow?: string;
   title: string;
   subtitle?: string;
+  widthClassName?: string;
   children: ReactNode;
 }
 
@@ -16,6 +17,7 @@ export function Drawer({
   eyebrow,
   title,
   subtitle,
+  widthClassName = "max-w-[480px]",
   children,
 }: DrawerProps) {
   useEffect(() => {
@@ -41,7 +43,7 @@ export function Drawer({
         onClick={onClose}
         className="absolute inset-0 bg-black/45 backdrop-blur-[2px]"
       />
-      <aside className="drawer-enter relative z-10 flex h-full w-full max-w-[480px] flex-col border-l border-line bg-surface shadow-2xl">
+      <aside className={`drawer-enter relative z-10 flex h-full w-full ${widthClassName} flex-col border-l border-line bg-surface shadow-2xl`}>
         <div className="hatch-bg flex items-start justify-between gap-4 border-b border-line px-6 py-5">
           <div>
             {eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}

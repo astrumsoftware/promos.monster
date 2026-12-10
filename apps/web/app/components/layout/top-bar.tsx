@@ -10,6 +10,7 @@ const SCREEN_TITLES: Array<[string, string]> = [
   ["/admin/queue", "Esteira & Fila"],
   ["/admin/social", "Outras Redes"],
   ["/admin/tracking", "Rastreamento"],
+  ["/admin/landing-pages", "Páginas Telegram"],
   ["/admin/coupons", "Radar de Cupons"],
   ["/admin/crm", "Pedidos VIP"],
   ["/admin/monitor", "Monitor de Preço"],
