@@ -115,13 +115,18 @@ export default {
     // Dynamic XML sitemap
     if (url.pathname === "/sitemap.xml") {
       let lastModIso = new Date().toISOString().slice(0, 10);
+      let landingSlugs: Array<{ slug: string; updatedAt: number }> = [];
       try {
         const convex = getConvexClient(env);
-        const latest = await convex.query(api.offers.listVitrine, { limit: 1 });
+        const [latest, publishedPages] = await Promise.all([
+          convex.query(api.offers.listVitrine, { limit: 1 }),
+          convex.query(api.telegramLandingPages.listPublishedSlugs, {}),
+        ]);
         const latestTs = latest[0]?.sentAt ?? latest[0]?.createdAt;
         if (latestTs) {
           lastModIso = new Date(latestTs).toISOString().slice(0, 10);
         }
+        landingSlugs = publishedPages;
       } catch {
         /* fallback to current date */
       }
@@ -130,6 +135,12 @@ export default {
         { loc: `${SITE_URL}/`, lastmod: lastModIso, changefreq: "hourly", priority: "1.0" },
         { loc: `${SITE_URL}/bio`, lastmod: lastModIso, changefreq: "daily", priority: "0.8" },
         { loc: `${SITE_URL}/rastrear`, lastmod: lastModIso, changefreq: "weekly", priority: "0.7" },
+        ...landingSlugs.map((lp) => ({
+          loc: `${SITE_URL}/tg/${lp.slug}`,
+          lastmod: new Date(lp.updatedAt).toISOString().slice(0, 10),
+          changefreq: "daily",
+          priority: "0.8",
+        })),
       ];
 
       const xml = [
