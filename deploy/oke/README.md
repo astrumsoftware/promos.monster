@@ -4,8 +4,8 @@ These manifests deploy the self-hosted Convex backend and a Caddy TLS proxy behi
 
 ## Traffic and database
 
-- `https://api.promos.monster` resolves to the first NLB and routes through Caddy to Convex port `3210` (Convex client/API and WebSocket traffic).
-- `https://auth.promos.monster` resolves to the second NLB and routes through Caddy to Convex port `3211` (Convex site/HTTP actions).
+- `https://api.rastreia.promo` resolves to the first NLB and routes through Caddy to Convex port `3210` (Convex client/API and WebSocket traffic).
+- `https://auth.rastreia.promo` resolves to the second NLB and routes through Caddy to Convex port `3211` (Convex site/HTTP actions).
 - Both NLBs listen on standard HTTPS port `443`, each with a different public IP. The API NLB uses the supplied reserved address `XXX.XXX.XXX.XXX`; OKE assigns a separate address to the auth NLB. Both forward TCP `443` to Caddy's TLS listener. The NLBs do not terminate TLS or route by hostname; Caddy terminates TLS and routes by hostname.
 - Neon is an external managed PostgreSQL service. OKE needs outbound network access to the Neon endpoint on TCP `5432`; Convex connects over TLS. `POSTGRES_URL` is stored in the `convex-backend` Kubernetes Secret.
 - Convex's `/convex/data` directory uses a `50Gi` OCI Block Volume claim (`oci-bv`, `ReadWriteOnce`).
@@ -15,17 +15,17 @@ These manifests deploy the self-hosted Convex backend and a Caddy TLS proxy behi
 1. An OKE cluster able to provision Kubernetes `Service` resources of type `LoadBalancer` as OCI NLBs, and an OCI Block Volume StorageClass named `oci-bv`.
 2. The supplied reserved public IP must be available for the API NLB and compatible with its compartment/network setup. The auth NLB gets its own OKE-assigned IP. If you want that second IP to remain fixed across NLB recreation, reserve another public IP and add its IPv4 address to the `oci.oraclecloud.com/reserved-ips` annotation on `convex-auth-public`.
 3. A Neon project and a database named `convex_self_hosted`. Use Neon's direct connection string and configure Convex's `POSTGRES_URL` without the database path or query string; Convex selects its own database name. Ensure the OKE subnet has outbound access to the Neon endpoint on TCP `5432`. Leave `DO_NOT_REQUIRE_SSL` unset so the backend uses TLS for Neon.
-4. A TLS certificate whose SANs cover both `api.promos.monster` and `auth.promos.monster`, plus its private key.
+4. A TLS certificate whose SANs cover both `api.rastreia.promo` and `auth.rastreia.promo`, plus its private key.
 5. OCI network security rules allowing client ingress on TCP `443` and allowing NLB-to-backend traffic and health checks as required by the OKE/NLB subnet topology. The manifests refer to the configured backend NSG. Restrict rules to the appropriate sources where possible.
 6. `kubectl` configured for the cluster. No Helm or Native Ingress Controller installation is required.
 
 ## Configure and apply
 
-1. The backend ConfigMap sets `INSTANCE_NAME=convex-promos-monster`, so Convex connects to the Neon database `convex_promos_monster` (hyphens in the instance name become underscores). Create that database if it does not already exist. One option is to use `psql` with Neon's direct connection string:
+1. The backend ConfigMap sets `INSTANCE_NAME=convex-rastreia-promo`, so Convex connects to the Neon database `convex_rastreia_promo` (hyphens in the instance name become underscores). Create that database if it does not already exist. One option is to use `psql` with Neon's direct connection string:
 
    ```sh
    NEON_CONNECTION_STRING="$(python3 -c 'import getpass; print(getpass.getpass("Neon direct connection string: "), end="")')"
-   psql "$NEON_CONNECTION_STRING" -c 'CREATE DATABASE convex_promos_monster'
+   psql "$NEON_CONNECTION_STRING" -c 'CREATE DATABASE convex_rastreia_promo'
    unset NEON_CONNECTION_STRING
    ```
 
@@ -40,10 +40,10 @@ These manifests deploy the self-hosted Convex backend and a Caddy TLS proxy behi
    POSTGRES_URL="$(printf '%s' "$NEON_CONNECTION_STRING" | python3 -c 'import sys; from urllib.parse import urlsplit; u = urlsplit(sys.stdin.read().strip()); print(f"{u.scheme}://{u.netloc}")')"
    INSTANCE_SECRET="$(openssl rand -hex 32)"
    kubectl create secret generic convex-backend \
-     --namespace promos-monster \
+     --namespace rastreia-promo \
      --from-literal=POSTGRES_URL="$POSTGRES_URL" \
      --from-literal=INSTANCE_SECRET="$INSTANCE_SECRET" \
-     --from-literal=INSTANCE_NAME="convex-promos-monster"
+     --from-literal=INSTANCE_NAME="convex-rastreia-promo"
    unset POSTGRES_URL INSTANCE_SECRET
    ```
 
@@ -53,7 +53,7 @@ These manifests deploy the self-hosted Convex backend and a Caddy TLS proxy behi
 
    ```sh
    kubectl create secret tls convex-ingress-tls \
-     --namespace promos-monster \
+     --namespace rastreia-promo \
      --cert=fullchain.pem \
      --key=privkey.pem
    ```
@@ -62,30 +62,30 @@ These manifests deploy the self-hosted Convex backend and a Caddy TLS proxy behi
 
    ```sh
    kubectl apply -k deploy/oke
-   kubectl rollout restart deployment/convex-backend -n promos-monster
-   kubectl rollout status deployment/convex-backend -n promos-monster --timeout=10m
-   kubectl rollout status deployment/convex-edge -n promos-monster --timeout=10m
-   kubectl get pods,pvc,svc -n promos-monster
+   kubectl rollout restart deployment/convex-backend -n rastreia-promo
+   kubectl rollout status deployment/convex-backend -n rastreia-promo --timeout=10m
+   kubectl rollout status deployment/convex-edge -n rastreia-promo --timeout=10m
+   kubectl get pods,pvc,svc -n rastreia-promo
    ```
 
-   Check `kubectl describe svc convex-api-public convex-auth-public -n promos-monster` and the OCI Console if NLB provisioning is pending or reports an error. The API Service uses the reserved IP; the auth Service receives a distinct OKE-assigned IP. The auth IP is dynamically assigned and can change if its Service/NLB is recreated; reserve another public IP and add it to `convex-auth-public` if it must remain stable.
+   Check `kubectl describe svc convex-api-public convex-auth-public -n rastreia-promo` and the OCI Console if NLB provisioning is pending or reports an error. The API Service uses the reserved IP; the auth Service receives a distinct OKE-assigned IP. The auth IP is dynamically assigned and can change if its Service/NLB is recreated; reserve another public IP and add it to `convex-auth-public` if it must remain stable.
 
 5. Create DNS `A` records after both Services have external addresses:
 
    ```sh
-   kubectl get svc convex-api-public convex-auth-public -n promos-monster
+   kubectl get svc convex-api-public convex-auth-public -n rastreia-promo
    ```
 
-   Point `api.promos.monster` to the external IP of `convex-api-public` and `auth.promos.monster` to the different external IP of `convex-auth-public`. Both use standard HTTPS URLs without custom ports.
+   Point `api.rastreia.promo` to the external IP of `convex-api-public` and `auth.rastreia.promo` to the different external IP of `convex-auth-public`. Both use standard HTTPS URLs without custom ports.
 
 6. Check the backend log and generate an admin key:
 
    ```sh
-   kubectl logs -n promos-monster deploy/convex-backend
-   kubectl exec -it -n promos-monster deploy/convex-backend -- ./generate_admin_key.sh
+   kubectl logs -n rastreia-promo deploy/convex-backend
+   kubectl exec -it -n rastreia-promo deploy/convex-backend -- ./generate_admin_key.sh
    ```
 
-   The backend log should report `Connected to Postgres`. Use the admin key and `https://api.promos.monster` with the Convex CLI to deploy the app's functions. Keep the key in a secret manager; it grants administrative access.
+   The backend log should report `Connected to Postgres`. Use the admin key and `https://api.rastreia.promo` with the Convex CLI to deploy the app's functions. Keep the key in a secret manager; it grants administrative access.
 
 ## TLS renewal
 
@@ -93,11 +93,11 @@ When renewing the certificate, update the TLS Secret and restart Caddy so it loa
 
 ```sh
 kubectl create secret tls convex-ingress-tls \
-  --namespace promos-monster \
+  --namespace rastreia-promo \
   --cert=fullchain.pem \
   --key=privkey.pem \
   --dry-run=client -o yaml | kubectl apply -f -
-kubectl rollout restart deployment/convex-edge -n promos-monster
+kubectl rollout restart deployment/convex-edge -n rastreia-promo
 ```
 
 ## Neon migration and persistence
