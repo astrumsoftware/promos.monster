@@ -16,6 +16,7 @@
     "test": "bun test --pass-with-no-tests"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1189.0",
     "@better-auth/expo": "catalog:",
     "@convex-dev/better-auth": "catalog:",
     "@fontsource/ibm-plex-mono": "^5.2.5",
