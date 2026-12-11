@@ -16,9 +16,9 @@
     "test": "bun test --pass-with-no-tests"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1189.0",
     "@better-auth/expo": "catalog:",
     "@convex-dev/better-auth": "catalog:",
+    "@convex-dev/r2": "^0.11.1",
     "@firecrawl/firecrawl-convex": "^0.1.1",
     "@fontsource/ibm-plex-mono": "^5.2.5",
     "@rastreia.promo/core": "workspace:*",
