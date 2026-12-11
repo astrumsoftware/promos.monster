@@ -137,7 +137,7 @@ export async function runSingleMonitorCheck(
         coupon: "",
         urlOriginal: monitor.url,
         urlAffiliate: affiliateUrl,
-        imageUrl: meta.imageUrl || monitor.imageUrl,
+        imageUrl: check.imageUrl,
         hashDedup: monitor.hashDedup,
         originLabel: "Monitor de Preço",
         originalText: `[Monitor] ${monitor.title} por ${formatBRL(check.currentPrice)}`,
@@ -177,7 +177,7 @@ export async function runSingleMonitorCheck(
             botToken,
             subscriber.telegramChatId,
             lines,
-            meta.imageUrl || monitor.imageUrl,
+            check.imageUrl,
             {
               inline_keyboard: [
                 [{ text: "❌ Parar de rastrear", callback_data: `untrack:${monitor._id}` }],

@@ -5,6 +5,7 @@ import type { Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import type { AutomationConfig } from "./automation";
 import { DEFAULT_AUTOMATION } from "./automation";
+import { isMirrorableExternalImageUrl } from "./lib/cdnUrl";
 import { requireAdmin } from "./users";
 
 function normalizeTitleForDedup(title: string): string {
@@ -356,6 +357,12 @@ export const ingestOfferInternal = internalMutation({
       offerId,
     });
 
+    if (isMirrorableExternalImageUrl(args.imageUrl)) {
+      await ctx.scheduler.runAfter(0, internal.imageStorage.mirrorOfferImageInternal, {
+        offerId,
+      });
+    }
+
     return { inserted: true as const, duplicate: false as const, offerId };
   },
 });
@@ -533,5 +540,49 @@ export const listCandidatesForRelinkInternal = internalQuery({
       }
     }
     return results;
+  },
+});
+
+export const patchImageUrlInternal = internalMutation({
+  args: {
+    id: v.id("offers"),
+    imageUrl: v.string(),
+    imageSourceUrl: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const existing = await ctx.db.get(args.id);
+    if (!existing) return;
+    await ctx.db.patch(args.id, {
+      imageUrl: args.imageUrl,
+      ...(args.imageSourceUrl !== undefined ? { imageSourceUrl: args.imageSourceUrl } : {}),
+    });
+  },
+});
+
+export const listExternalImageOffersInternal = internalQuery({
+  args: {
+    cdnPrefix: v.string(),
+    limit: v.number(),
+  },
+  handler: async (ctx, args) => {
+    const scanLimit = Math.max(args.limit * 5, 500);
+    const docs = await ctx.db.query("offers").order("desc").take(scanLimit);
+    const out: Array<{
+      _id: Id<"offers">;
+      imageUrl: string;
+      imageSourceUrl?: string;
+    }> = [];
+    for (const o of docs) {
+      const url = o.imageUrl.trim();
+      if (!/^https?:\/\//i.test(url)) continue;
+      if (url.startsWith(args.cdnPrefix)) continue;
+      out.push({
+        _id: o._id,
+        imageUrl: url,
+        imageSourceUrl: o.imageSourceUrl,
+      });
+      if (out.length >= args.limit) break;
+    }
+    return out;
   },
 });

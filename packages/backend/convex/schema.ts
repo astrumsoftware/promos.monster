@@ -88,6 +88,7 @@ export default defineSchema({
     urlOriginal: v.string(),
     urlAffiliate: v.string(),
     imageUrl: v.string(),
+    imageSourceUrl: v.optional(v.string()),
     hashDedup: v.string(),
     niches: v.array(v.string()),
     status: v.union(
@@ -226,6 +227,7 @@ export default defineSchema({
     url: v.string(),
     store: v.string(),
     imageUrl: v.string(),
+    imageSourceUrl: v.optional(v.string()),
     hashDedup: v.string(),
     currentPrice: v.number(),
     targetPrice: v.number(),
