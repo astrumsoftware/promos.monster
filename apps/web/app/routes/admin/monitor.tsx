@@ -56,7 +56,7 @@ export default function AdminMonitorPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader subtitle="Produtos monitorados por administradores, usuários Web e usuários do Bot no Telegram." />
+      <PageHeader subtitle="Produtos monitorados por administradores (painel e Bot Admin do Telegram via Firecrawl) e usuários Web." />
 
       <Card>
         <CardHeader>

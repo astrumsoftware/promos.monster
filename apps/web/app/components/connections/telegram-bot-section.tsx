@@ -16,11 +16,13 @@ interface TelegramBotSectionProps {
 }
 
 const REGISTERED_COMMANDS = [
-  { command: "/start", description: "Menu principal" },
-  { command: "/menu", description: "Opções do bot" },
-  { command: "/categorias", description: "Alertas por categoria" },
-  { command: "/meus", description: "Meus monitoramentos" },
-  { command: "/cupons", description: "Cupons ativos" },
+  { command: "/start", description: "Menu administrativo" },
+  { command: "/menu", description: "Comandos e ações" },
+  { command: "/oferta", description: "Criar oferta via link" },
+  { command: "/cupom", description: "Criar cupom via link/texto" },
+  { command: "/monitor", description: "Criar monitor admin" },
+  { command: "/monitores", description: "Listar monitores admin" },
+  { command: "/status", description: "Afiliados ativos & Firecrawl" },
 ];
 
 type LiveWebhookState = {
@@ -50,6 +52,8 @@ export function TelegramBotSection({ onNotice }: TelegramBotSectionProps) {
   const [webhookUrl, setWebhookUrl] = useState("");
   const [webhookUrlTouched, setWebhookUrlTouched] = useState(false);
   const [webhookSecret, setWebhookSecret] = useState("");
+  const [adminIdsInput, setAdminIdsInput] = useState("");
+  const [adminIdsTouched, setAdminIdsTouched] = useState(false);
 
   const [saving, setSaving] = useState(false);
   const [syncingCmds, setSyncingCmds] = useState(false);
@@ -68,22 +72,33 @@ export function TelegramBotSection({ onNotice }: TelegramBotSectionProps) {
     setWebhookUrl(suggested);
   }, [status, webhookUrlTouched, apiBaseUrl]);
 
+  useEffect(() => {
+    if (!status || adminIdsTouched) return;
+    setAdminIdsInput((status.adminIds ?? []).join(", "));
+  }, [status, adminIdsTouched]);
+
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
     setErrorMsg(null);
     setConfirmDisconnect(false);
     try {
+      const parsedAdminIds = adminIdsInput
+        .split(/[\n,;]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
       const res = await saveAndConfigureBot({
         token: token.trim() || undefined,
         webhookUrl: webhookUrl.trim() || undefined,
         webhookSecret: webhookSecret.trim() || undefined,
+        ...(status !== undefined ? { adminIds: parsedAdminIds } : {}),
         registerWebhook: true,
         registerCommands: true,
       });
       setToken("");
       setWebhookSecret("");
       setWebhookUrlTouched(false);
+      setAdminIdsTouched(false);
       onNotice?.(
         `Bot @${res.botUsername || "telegram"} salvo, webhook ativado e comandos registrados.`
       );
@@ -139,6 +154,8 @@ export function TelegramBotSection({ onNotice }: TelegramBotSectionProps) {
       setToken("");
       setWebhookSecret("");
       setWebhookUrlTouched(false);
+      setAdminIdsInput("");
+      setAdminIdsTouched(false);
       setConfirmDisconnect(false);
       onNotice?.("Bot individual desconectado e credenciais do painel removidas.");
     } catch (err) {
@@ -163,12 +180,14 @@ export function TelegramBotSection({ onNotice }: TelegramBotSectionProps) {
           <div className="flex flex-wrap items-center gap-2">
             <Bot className="h-4 w-4 text-brand" />
             <h2 className="font-display text-base font-extrabold text-ink">
-              Bot Individual do Telegram (Chat Privado, Alertas &amp; Comandos)
+              Bot Admin do Telegram (Ofertas, Cupons &amp; Monitores via Firecrawl)
             </h2>
           </div>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-ink-3">
-            Configure aqui o bot para atendimento individual (comandos{" "}
-            <code className="font-mono">/start</code>, alertas de preço e cupons no chat privado).{" "}
+            Bot restrito aos administradores autorizados. Envie links de produtos de lojas com
+            programa de afiliado configurado para criar{" "}
+            <strong className="text-ink">ofertas, cupons ou monitores de preço admin</strong> com
+            extração estruturada via Firecrawl.{" "}
             <strong className="text-ink">
               Canais e grupos do Telegram abaixo continuam separados e com credenciais independentes.
             </strong>
@@ -183,6 +202,9 @@ export function TelegramBotSection({ onNotice }: TelegramBotSectionProps) {
             <span className="pill-badge pill-info font-mono">@{status.botUsername}</span>
           )}
           <span className="pill-badge">{sourceLabel}</span>
+          <span className={`pill-badge ${status?.hasFirecrawlKey ? "pill-ok" : "pill-warn"}`}>
+            {status?.hasFirecrawlKey ? "Firecrawl ativo" : "Firecrawl sem FIRECRAWL_API_KEY"}
+          </span>
           {status?.webhookUrl && (
             <span className="pill-badge pill-ok">
               <Webhook className="h-3 w-3" />
@@ -252,6 +274,27 @@ export function TelegramBotSection({ onNotice }: TelegramBotSectionProps) {
             autoComplete="new-password"
             className="field-input font-mono text-xs"
           />
+        </div>
+
+        <div className="md:col-span-3">
+          <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-ink-3">
+            Administradores do Bot (IDs numéricos ou @usernames do Telegram)
+          </label>
+          <input
+            type="text"
+            value={adminIdsInput}
+            onChange={(e) => {
+              setAdminIdsTouched(true);
+              setAdminIdsInput(e.target.value);
+            }}
+            placeholder="Ex.: 123456789, @seu_usuario (também aceita Telegram configurado em Sua Conta)"
+            className="field-input font-mono text-xs"
+          />
+          <p className="mt-1 text-[11px] text-ink-3">
+            Separe por vírgula. Usuários admin com Telegram configurado em{" "}
+            <strong className="text-ink">Sua Conta</strong> também são autorizados automaticamente
+            {status?.hasEnvAdminIds ? " (além da variável TELEGRAM_BOT_ADMIN_IDS)" : ""}.
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 pt-1 md:col-span-3">
