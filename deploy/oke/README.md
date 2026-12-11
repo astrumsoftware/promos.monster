@@ -25,6 +25,7 @@ These manifests deploy the self-hosted Convex backend and a Caddy TLS proxy behi
      - `rastreia-convex-snapshot-imports`
      - `rastreia-convex-modules`
      - `rastreia-convex-search`
+     These exact names are already configured in `ConfigMap/convex-backend` in `deploy/oke/backend.yaml` (`S3_STORAGE_*_BUCKET`), so you only need to edit `backend.yaml` if you choose different bucket names.
    - Create one public R2 bucket for mirrored offer/monitor images (for example `rastreia-promo-images`) and connect the custom domain `i.rastreia.promo` to it in Cloudflare R2.
 7. `kubectl` configured for the cluster. No Helm or Native Ingress Controller installation is required.
 
@@ -40,41 +41,23 @@ These manifests deploy the self-hosted Convex backend and a Caddy TLS proxy behi
 
    If the database already exists, the command may report that; do not drop or recreate a database containing data. If you prefer a different database name, change `INSTANCE_NAME` in `backend.yaml` to the matching Convex instance name.
 
-2. Create the namespace and backend Secret. Paste the full Neon connection string and Cloudflare R2 credentials at the prompts. The command strips the database path and query parameters for `POSTGRES_URL`, as required by the self-hosted Convex backend. It also creates a persistent instance secret; retain that value when updating the Kubernetes Secret.
+2. Create the namespace and backend Secret from a `.env` file. Copy `deploy/oke/.env.example` to `deploy/oke/.env` (ignored by Git) and fill in unquoted values (`kubectl --from-env-file` treats quotes as literal characters). Set `POSTGRES_URL` without a database path or query string, generate `INSTANCE_SECRET` once with `openssl rand -hex 32`, and supply your Cloudflare R2 S3 credentials:
 
    ```sh
    kubectl apply -f deploy/oke/namespace.yaml
-
-   NEON_CONNECTION_STRING="$(python3 -c 'import getpass; print(getpass.getpass("Neon direct connection string: "), end="")')"
-   POSTGRES_URL="$(printf '%s' "$NEON_CONNECTION_STRING" | python3 -c 'import sys; from urllib.parse import urlsplit; u = urlsplit(sys.stdin.read().strip()); print(f"{u.scheme}://{u.netloc}")')"
-   INSTANCE_SECRET="$(openssl rand -hex 32)"
-   CF_ACCOUNT_ID="$(python3 -c 'import getpass; print(getpass.getpass("Cloudflare Account ID: "), end="")')"
-   AWS_ACCESS_KEY_ID="$(python3 -c 'import getpass; print(getpass.getpass("R2 Access Key ID: "), end="")')"
-   AWS_SECRET_ACCESS_KEY="$(python3 -c 'import getpass; print(getpass.getpass("R2 Secret Access Key: "), end="")')"
-   S3_ENDPOINT_URL="https://${CF_ACCOUNT_ID}.r2.cloudflarestorage.com"
-
+   cp deploy/oke/.env.example deploy/oke/.env
+   # Edit deploy/oke/.env with your real values (do not wrap values in quotes)
    kubectl create secret generic convex-backend \
      --namespace rastreia-promo \
-     --from-literal=POSTGRES_URL="$POSTGRES_URL" \
-     --from-literal=INSTANCE_SECRET="$INSTANCE_SECRET" \
-     --from-literal=INSTANCE_NAME="convex-rastreia-promo" \
-     --from-literal=S3_ENDPOINT_URL="$S3_ENDPOINT_URL" \
-     --from-literal=AWS_ACCESS_KEY_ID="$AWS_ACCESS_KEY_ID" \
-     --from-literal=AWS_SECRET_ACCESS_KEY="$AWS_SECRET_ACCESS_KEY"
-   unset NEON_CONNECTION_STRING POSTGRES_URL INSTANCE_SECRET CF_ACCOUNT_ID AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY S3_ENDPOINT_URL
+     --from-env-file=deploy/oke/.env
    ```
 
-   This command is for the initial Secret creation. Store the Neon connection string, R2 credentials, and generated `INSTANCE_SECRET` securely. If updating an existing Secret later, preserve its current `INSTANCE_SECRET` and `POSTGRES_URL` rather than generating new ones — for example, patch only the R2 keys into the existing Secret:
+   Store `deploy/oke/.env` securely (or remove it after applying if you keep credentials in a secret manager) and never commit it. If updating an existing Secret later, preserve its current `INSTANCE_SECRET` and `POSTGRES_URL` in `deploy/oke/.env` rather than generating new ones, then apply with:
 
    ```sh
    kubectl create secret generic convex-backend \
      --namespace rastreia-promo \
-     --from-literal=POSTGRES_URL="$(kubectl get secret convex-backend -n rastreia-promo -o jsonpath='{.data.POSTGRES_URL}' | base64 -d)" \
-     --from-literal=INSTANCE_SECRET="$(kubectl get secret convex-backend -n rastreia-promo -o jsonpath='{.data.INSTANCE_SECRET}' | base64 -d)" \
-     --from-literal=INSTANCE_NAME="convex-rastreia-promo" \
-     --from-literal=S3_ENDPOINT_URL="https://<CLOUDFLARE_ACCOUNT_ID>.r2.cloudflarestorage.com" \
-     --from-literal=AWS_ACCESS_KEY_ID="<R2_ACCESS_KEY_ID>" \
-     --from-literal=AWS_SECRET_ACCESS_KEY="<R2_SECRET_ACCESS_KEY>" \
+     --from-env-file=deploy/oke/.env \
      --dry-run=client -o yaml | kubectl apply -f -
    ```
 
@@ -118,7 +101,14 @@ These manifests deploy the self-hosted Convex backend and a Caddy TLS proxy behi
 
 ## Image CDN (`@convex-dev/r2` & `i.rastreia.promo`)
 
-The Kubernetes `convex-backend` Secret and ConfigMap configure Convex's internal S3 storage buckets (`S3_STORAGE_*`). External offer and price monitor image mirroring uses the `@convex-dev/r2` Convex component, which reads its configuration from Convex deployment runtime environment variables rather than pod env vars.
+Cloudflare R2 is used at two distinct layers:
+
+| Layer | Purpose | Bucket(s) | Where configured |
+| --- | --- | --- | --- |
+| **1. Self-hosted Convex backend storage** | Convex server internals (modules, search indexes, exports, snapshot imports, and `ctx.storage` files) | 5 private buckets (`rastreia-convex-*`) | Kubernetes `ConfigMap` + `Secret` (`S3_STORAGE_*_BUCKET`, `S3_ENDPOINT_URL`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`) |
+| **2. App Image CDN (`@convex-dev/r2`)** | External offer and price monitor images mirrored and served at `https://i.rastreia.promo` | 1 public bucket (`rastreia-promo-images`) | Convex deployment runtime env vars (`R2_BUCKET`, `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_PUBLIC_URL`) |
+
+External offer and price monitor image mirroring uses a single install of the `@convex-dev/r2` Convex component backed by `rastreia-promo-images`, reading its configuration from Convex deployment runtime environment variables rather than pod env vars.
 
 1. Set the R2 runtime variables on the Convex deployment from `packages/backend`:
 
