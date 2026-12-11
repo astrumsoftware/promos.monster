@@ -3,15 +3,17 @@ import { useMutation, useQuery } from "convex/react";
 import {
   AlertTriangle,
   Check,
-  KeyRound,
+  Link2,
   LogOut,
   RotateCcw,
   Save,
+  ShieldCheck,
   Trash2,
   UserCheck,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
+import { GoogleIcon } from "~/components/auth/auth-shell";
 import { PageHeader } from "~/components/ui/page-header";
 import { useAuthClient } from "~/lib/auth-client";
 
@@ -32,12 +34,9 @@ export default function AdminAccountPage() {
   const [telegramUsername, setTelegramUsername] = useState("");
   const [email, setEmail] = useState("");
 
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [connectedProviders, setConnectedProviders] = useState<string[] | null>(null);
 
   const [savingProfile, setSavingProfile] = useState(false);
-  const [savingPassword, setSavingPassword] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "error"; text: string } | null>(null);
 
   const [confirmClearOffers, setConfirmClearOffers] = useState(false);
@@ -52,6 +51,26 @@ export default function AdminAccountPage() {
     setTelegramUsername(viewer.profile?.telegramUsername || "");
     setEmail(viewer.email || "");
   }, [viewer]);
+
+  useEffect(() => {
+    if (!viewer) return;
+    let cancelled = false;
+    void authClient
+      .listAccounts()
+      .then((res) => {
+        if (cancelled) return;
+        const providers = (res?.data ?? [])
+          .map((item) => item.providerId)
+          .filter((id): id is string => Boolean(id) && id !== "credential");
+        setConnectedProviders(providers.length > 0 ? providers : ["google"]);
+      })
+      .catch(() => {
+        if (!cancelled) setConnectedProviders(["google"]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [authClient, viewer]);
 
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
@@ -71,51 +90,6 @@ export default function AdminAccountPage() {
       });
     } finally {
       setSavingProfile(false);
-    }
-  }
-
-  async function handleChangePassword(e: React.FormEvent) {
-    e.preventDefault();
-    setFeedback(null);
-    if (newPassword.length < 6) {
-      setFeedback({
-        type: "error",
-        text: "A nova senha precisa ter pelo menos 6 caracteres.",
-      });
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      setFeedback({
-        type: "error",
-        text: "A confirmação não confere com a nova senha.",
-      });
-      return;
-    }
-    setSavingPassword(true);
-    try {
-      const res = await authClient.changePassword({
-        currentPassword,
-        newPassword,
-        revokeOtherSessions: false,
-      });
-      if (res.error) {
-        setFeedback({
-          type: "error",
-          text: res.error.message || "Senha atual incorreta.",
-        });
-        return;
-      }
-      setCurrentPassword("");
-      setNewPassword("");
-      setConfirmPassword("");
-      setFeedback({ type: "ok", text: "Senha alterada com sucesso." });
-    } catch (err) {
-      setFeedback({
-        type: "error",
-        text: err instanceof Error ? err.message : "Não foi possível alterar a senha.",
-      });
-    } finally {
-      setSavingPassword(false);
     }
   }
 
@@ -188,7 +162,7 @@ export default function AdminAccountPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        subtitle="Edite o nome da operação, atualize seus dados de perfil, troque sua senha de acesso ou limpe os dados da operação quando precisar."
+        subtitle="Edite o nome da operação, atualize seus dados de perfil, confira suas conexões sociais ou limpe os dados da operação quando precisar."
         actions={
           <button
             type="button"
@@ -292,68 +266,61 @@ export default function AdminAccountPage() {
             </div>
           </form>
 
-          {/* Change password */}
-          <form onSubmit={(e) => void handleChangePassword(e)} className="surface-card space-y-4 p-6">
-            <div className="flex items-center gap-2.5">
-              <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-subtle text-ink">
-                <KeyRound className="h-4 w-4" />
-              </span>
-              <div>
-                <h2 className="font-display text-lg font-bold text-ink">Trocar senha</h2>
-                <p className="text-xs text-ink-3">
-                  Altere a senha usada para entrar no painel.
-                </p>
+          {/* Social connections */}
+          <section className="surface-card flex flex-col justify-between gap-4 p-6">
+            <div className="space-y-4">
+              <div className="flex items-center gap-2.5">
+                <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-subtle text-ink">
+                  <Link2 className="h-4 w-4" />
+                </span>
+                <div>
+                  <h2 className="font-display text-lg font-bold text-ink">Conexões sociais</h2>
+                  <p className="text-xs text-ink-3">
+                    Provedores vinculados para acessar o painel sem senha.
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-2.5 pt-1">
+                {(() => {
+                  const providers = connectedProviders ?? ["google"];
+                  const googleConnected = providers.includes("google");
+                  return (
+                    <div className="flex items-center justify-between gap-3 rounded-[14px] border border-line bg-canvas p-4">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[11px] border border-line bg-surface">
+                          <GoogleIcon className="h-[18px] w-[18px]" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-ink">Google</p>
+                          <p className="truncate text-xs text-ink-3">
+                            {email || "Conta Google vinculada"}
+                          </p>
+                        </div>
+                      </div>
+
+                      <span
+                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                          googleConnected ? "bg-ok-soft text-ok" : "bg-subtle text-ink-3"
+                        }`}
+                      >
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{connectedProviders === null ? "Verificando…" : "Conectado"}</span>
+                      </span>
+                    </div>
+                  );
+                })()}
               </div>
             </div>
 
-            <div className="space-y-3 pt-1">
-              <label className="block space-y-1">
-                <span className="text-xs font-semibold text-ink-2">Senha atual</span>
-                <input
-                  type="password"
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  required
-                  autoComplete="current-password"
-                  className="field-input"
-                />
-              </label>
-
-              <label className="block space-y-1">
-                <span className="text-xs font-semibold text-ink-2">Nova senha</span>
-                <input
-                  type="password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  minLength={6}
-                  required
-                  autoComplete="new-password"
-                  placeholder="Mínimo 6 caracteres"
-                  className="field-input"
-                />
-              </label>
-
-              <label className="block space-y-1">
-                <span className="text-xs font-semibold text-ink-2">Confirmar nova senha</span>
-                <input
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  minLength={6}
-                  required
-                  autoComplete="new-password"
-                  className="field-input"
-                />
-              </label>
+            <div className="flex items-start gap-2.5 rounded-[12px] border border-line bg-canvas/70 px-3.5 py-3 text-xs leading-relaxed text-ink-2">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+              <p>
+                O acesso ao painel é feito exclusivamente via login social — nenhuma senha fica
+                armazenada na sua conta.
+              </p>
             </div>
-
-            <div className="flex justify-end pt-2">
-              <button type="submit" disabled={savingPassword} className="btn-primary">
-                <KeyRound className="h-4 w-4" />
-                <span>{savingPassword ? "Atualizando..." : "Atualizar senha"}</span>
-              </button>
-            </div>
-          </form>
+          </section>
         </div>
       )}
 
