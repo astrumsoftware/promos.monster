@@ -1,7 +1,22 @@
-import { defineApp } from "convex/server";
 import betterAuth from "@convex-dev/better-auth/convex.config";
+import firecrawl from "@firecrawl/firecrawl-convex/convex.config";
+import { defineApp } from "convex/server";
+import { v } from "convex/values";
 
-const app = defineApp();
+const app = defineApp({
+  env: {
+    FIRECRAWL_API_KEY: v.string(),
+    FIRECRAWL_WEBHOOK_SECRET: v.optional(v.string()),
+  },
+});
+
 app.use(betterAuth);
+app.use(firecrawl, {
+  httpPrefix: "/firecrawl/",
+  env: {
+    FIRECRAWL_API_KEY: app.env.FIRECRAWL_API_KEY,
+    FIRECRAWL_WEBHOOK_SECRET: app.env.FIRECRAWL_WEBHOOK_SECRET,
+  },
+});
 
 export default app;

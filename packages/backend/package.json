@@ -19,6 +19,7 @@
     "@aws-sdk/client-s3": "^3.1189.0",
     "@better-auth/expo": "catalog:",
     "@convex-dev/better-auth": "catalog:",
+    "@firecrawl/firecrawl-convex": "^0.1.1",
     "@fontsource/ibm-plex-mono": "^5.2.5",
     "@rastreia.promo/core": "workspace:*",
     "@resvg/resvg-js": "^2.6.2",
