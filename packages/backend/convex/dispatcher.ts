@@ -952,7 +952,8 @@ export const notifyCrmLead = action({
       };
     }
 
-    let botToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
+    const botConfig = await ctx.runQuery(internal.settings.getTelegramBotConfigInternal, {});
+    let botToken = botConfig.token;
     if (args.channelId) {
       const bundle = await ctx.runQuery(internal.channels.getChannelWithCredsInternal, {
         id: args.channelId,

@@ -75,10 +75,11 @@ http.route({
   path: "/telegram/webhook",
   method: "POST",
   handler: httpAction(async (ctx, request) => {
-    const expectedSecret = (process.env.TELEGRAM_WEBHOOK_SECRET || "").trim();
+    const botConfig = await ctx.runQuery(internal.settings.getTelegramBotConfigInternal, {});
+    const expectedSecret = botConfig.webhookSecret;
     if (expectedSecret) {
       const provided = request.headers.get("x-telegram-bot-api-secret-token") || "";
-      if (provided !== expectedSecret) {
+      if (!constantTimeEqual(provided, expectedSecret)) {
         return new Response("Unauthorized", { status: 401 });
       }
     }
