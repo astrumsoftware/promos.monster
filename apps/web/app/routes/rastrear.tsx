@@ -115,7 +115,7 @@ function TrackPageContent() {
           </CardHeader>
           <CardContent>
             <Button asChild className="w-full">
-              <Link to="/entrar">Entrar ou criar conta</Link>
+              <Link to="/entrar">Entrar com Google</Link>
             </Button>
           </CardContent>
         </Card>

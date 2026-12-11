@@ -14,6 +14,7 @@ import {
 import { useState } from "react";
 import { Link } from "react-router";
 import { ApiTokensSection } from "~/components/connections/api-tokens-section";
+import { TelegramBotSection } from "~/components/connections/telegram-bot-section";
 import { Drawer } from "~/components/ui/drawer";
 import { PageHeader } from "~/components/ui/page-header";
 import { Switch } from "~/components/ui/switch";
@@ -247,6 +248,9 @@ export default function AdminConnectionsPage() {
         </span>
         <span className="shrink-0 text-sm font-semibold text-ink">Abrir →</span>
       </Link>
+
+      {/* Individual Telegram Bot (Private Chat, Webhook & Commands) */}
+      <TelegramBotSection onNotice={setNotice} />
 
       {/* System API & Tokens */}
       <ApiTokensSection onNotice={setNotice} />

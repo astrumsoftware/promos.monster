@@ -16,16 +16,17 @@ import { finalizeAffiliateLink } from "./lib/shopee";
 import { extractUrlMetadata, unshortenUrl } from "./lib/unshorten";
 
 async function sendTelegramBotDM(
+  token: string,
   chatId: string,
   text: string,
   imageUrl?: string,
   replyMarkup?: unknown
 ): Promise<{ ok: boolean; detail: string }> {
-  const token = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
-  if (!token) return { ok: false, detail: "TELEGRAM_BOT_TOKEN não configurado." };
+  const cleanToken = token.trim();
+  if (!cleanToken) return { ok: false, detail: "Bot individual do Telegram não configurado." };
 
   const withPhoto = Boolean(imageUrl) && text.length <= 1024;
-  const endpoint = `https://api.telegram.org/bot${token}/${withPhoto ? "sendPhoto" : "sendMessage"}`;
+  const endpoint = `https://api.telegram.org/bot${cleanToken}/${withPhoto ? "sendPhoto" : "sendMessage"}`;
   const body: Record<string, unknown> = withPhoto
     ? { chat_id: chatId, photo: imageUrl, caption: text, parse_mode: "Markdown" }
     : { chat_id: chatId, text, parse_mode: "Markdown", disable_web_page_preview: false };
@@ -168,7 +169,12 @@ export async function runSingleMonitorCheck(
             .filter(Boolean)
             .join("\n");
 
+          const { token: botToken } = await ctx.runQuery(
+            internal.settings.getTelegramBotConfigInternal,
+            {}
+          );
           const dm = await sendTelegramBotDM(
+            botToken,
             subscriber.telegramChatId,
             lines,
             meta.imageUrl || monitor.imageUrl,
@@ -339,6 +345,10 @@ export const notifyCategorySubscribersForOfferInternal = internalAction({
     if (!res || res.matched.length === 0) return { notified: 0 };
 
     const { offer, matched } = res;
+    const { token: botToken } = await ctx.runQuery(
+      internal.settings.getTelegramBotConfigInternal,
+      {}
+    );
     let notified = 0;
 
     for (const { subscription, subscriber } of matched) {
@@ -359,7 +369,7 @@ export const notifyCategorySubscribersForOfferInternal = internalAction({
           .filter(Boolean)
           .join("\n");
 
-        const dm = await sendTelegramBotDM(subscriber.telegramChatId, text, offer.imageUrl);
+        const dm = await sendTelegramBotDM(botToken, subscriber.telegramChatId, text, offer.imageUrl);
         await ctx.runMutation(internal.monitors.recordAlertDeliveryInternal, {
           subscriberId: subscriber._id,
           offerId: offer._id,

@@ -7,29 +7,41 @@ import authConfig from "./auth.config";
 
 const siteUrl = process.env.SITE_URL || "http://localhost:5173";
 
+export type SocialProviderId = "google";
+
 export const authComponent = createClient<DataModel>(components.betterAuth);
 
-export const createAuth = (ctx: GenericCtx<DataModel>) => {
-  const googleClientId = process.env.GOOGLE_CLIENT_ID;
-  const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
+function getConfiguredSocialProviders() {
+  const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
+  const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
 
+  if (!googleClientId || !googleClientSecret) {
+    return {};
+  }
+
+  return {
+    google: {
+      clientId: googleClientId,
+      clientSecret: googleClientSecret,
+      prompt: "select_account" as const,
+    },
+  };
+}
+
+export const createAuth = (ctx: GenericCtx<DataModel>) => {
   return betterAuth({
     baseURL: process.env.CONVEX_SITE_URL || process.env.SITE_URL || "http://localhost:3211",
     database: authComponent.adapter(ctx),
     emailAndPassword: {
-      enabled: true,
-      requireEmailVerification: false,
+      enabled: false,
     },
-    ...(googleClientId && googleClientSecret
-      ? {
-          socialProviders: {
-            google: {
-              clientId: googleClientId,
-              clientSecret: googleClientSecret,
-            },
-          },
-        }
-      : {}),
+    account: {
+      accountLinking: {
+        enabled: true,
+        trustedProviders: ["google"],
+      },
+    },
+    socialProviders: getConfiguredSocialProviders(),
     plugins: [crossDomain({ siteUrl }), convex({ authConfig })],
   });
 };
