@@ -1,7 +1,7 @@
 import type { GenericMutationCtx, GenericQueryCtx } from "convex/server";
 import { v } from "convex/values";
 import type { DataModel } from "./_generated/dataModel";
-import { mutation, query } from "./_generated/server";
+import { internalQuery, mutation, query } from "./_generated/server";
 import { authComponent } from "./auth";
 
 type AnyCtx = GenericQueryCtx<DataModel> | GenericMutationCtx<DataModel>;
@@ -256,5 +256,18 @@ export const resetWorkspace = mutation({
       }
     }
     return { ok: true };
+  },
+});
+
+export const getAdminTelegramIdentitiesInternal = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    const profiles = await ctx.db.query("userProfiles").collect();
+    return profiles
+      .filter((p) => p.role === "admin")
+      .map((p) => ({
+        telegramChatId: p.telegramChatId,
+        telegramUsername: p.telegramUsername,
+      }));
   },
 });

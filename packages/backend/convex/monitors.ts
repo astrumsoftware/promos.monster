@@ -725,3 +725,43 @@ export const listExternalImageMonitorsInternal = internalQuery({
     return out;
   },
 });
+
+export const listAdminMonitorsInternal = internalQuery({
+  args: { limit: v.optional(v.number()) },
+  handler: async (ctx, args) => {
+    const all = await ctx.db.query("priceMonitors").collect();
+    return all
+      .filter((m) => !m.subscriberId)
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, Math.min(50, args.limit ?? 15));
+  },
+});
+
+export const updateAdminMonitorTargetInternal = internalMutation({
+  args: {
+    monitorId: v.id("priceMonitors"),
+    targetPrice: v.number(),
+    notifyOnDrop: v.boolean(),
+  },
+  handler: async (ctx, args) => {
+    const m = await ctx.db.get(args.monitorId);
+    if (!m || m.subscriberId) return null;
+    const targetPrice = Math.max(0, args.targetPrice);
+    const status =
+      m.currentPrice > 0 && targetPrice > 0 && m.currentPrice <= targetPrice
+        ? "target_hit"
+        : "monitoring";
+    await ctx.db.patch(m._id, { targetPrice, notifyOnDrop: args.notifyOnDrop, status });
+    return await ctx.db.get(m._id);
+  },
+});
+
+export const removeAdminMonitorInternal = internalMutation({
+  args: { monitorId: v.id("priceMonitors") },
+  handler: async (ctx, args) => {
+    const m = await ctx.db.get(args.monitorId);
+    if (!m || m.subscriberId) return false;
+    await ctx.db.delete(m._id);
+    return true;
+  },
+});

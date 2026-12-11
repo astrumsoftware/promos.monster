@@ -183,10 +183,12 @@ export const upsertAutomaticInternal = internalMutation({
     store: v.string(),
     description: v.string(),
     brandId: v.optional(v.id("brands")),
+    minValue: v.optional(v.number()),
+    validity: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const clean = args.code.trim().toUpperCase();
-    if (!clean || clean.length < 4) return null;
+    if (!clean || clean.length < 3) return null;
     const store = args.store || "outra";
 
     const existing = await ctx.db
@@ -195,7 +197,13 @@ export const upsertAutomaticInternal = internalMutation({
       .first();
 
     if (existing) {
-      await ctx.db.patch(existing._id, { status: "active", expiredReports: 0 });
+      await ctx.db.patch(existing._id, {
+        status: "active",
+        expiredReports: 0,
+        ...(args.description ? { description: args.description.slice(0, 120) } : {}),
+        ...(args.minValue !== undefined && args.minValue > 0 ? { minValue: args.minValue } : {}),
+        ...(args.validity ? { validity: args.validity.slice(0, 80) } : {}),
+      });
       return existing._id;
     }
 
@@ -204,10 +212,10 @@ export const upsertAutomaticInternal = internalMutation({
       code: clean,
       store,
       description: args.description.slice(0, 120),
-      minValue: 0,
+      minValue: args.minValue !== undefined && args.minValue > 0 ? args.minValue : 0,
       status: "active",
       expiredReports: 0,
-      validity: "",
+      validity: args.validity ? args.validity.slice(0, 80) : "",
       createdAt: Date.now(),
     });
   },
