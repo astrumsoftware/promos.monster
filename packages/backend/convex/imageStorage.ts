@@ -32,7 +32,7 @@ export const mirrorOfferImageInternal = internalAction({
       return { mirrored: false, skipped: true };
     }
 
-    const mirrored = await mirrorExternalImageToR2(offer.imageUrl);
+    const mirrored = await mirrorExternalImageToR2(ctx, offer.imageUrl);
     if (!mirrored) {
       return { mirrored: false, skipped: false };
     }
@@ -61,7 +61,7 @@ export const mirrorMonitorImageInternal = internalAction({
       return { mirrored: false, skipped: true };
     }
 
-    const mirrored = await mirrorExternalImageToR2(monitor.imageUrl);
+    const mirrored = await mirrorExternalImageToR2(ctx, monitor.imageUrl);
     if (!mirrored) {
       return { mirrored: false, skipped: false };
     }
@@ -112,7 +112,7 @@ export const backfillExternalImagesInternal = internalAction({
     let failed = 0;
 
     await runWithConcurrency(offers, 5, async (offer) => {
-      const mirrored = await mirrorExternalImageToR2(offer.imageUrl);
+      const mirrored = await mirrorExternalImageToR2(ctx, offer.imageUrl);
       if (!mirrored) {
         failed++;
         return;
@@ -138,7 +138,7 @@ export const backfillExternalImagesInternal = internalAction({
       monitorsProcessed = monitors.length;
 
       await runWithConcurrency(monitors, 5, async (monitor) => {
-        const mirrored = await mirrorExternalImageToR2(monitor.imageUrl);
+        const mirrored = await mirrorExternalImageToR2(ctx, monitor.imageUrl);
         if (!mirrored) {
           failed++;
           return;

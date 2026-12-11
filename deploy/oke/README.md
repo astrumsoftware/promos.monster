@@ -116,6 +116,29 @@ These manifests deploy the self-hosted Convex backend and a Caddy TLS proxy behi
 
    The backend log should report `Connected to Postgres`. Use the admin key and `https://api.rastreia.promo` with the Convex CLI to deploy the app's functions. Keep the key in a secret manager; it grants administrative access.
 
+## Image CDN (`@convex-dev/r2` & `i.rastreia.promo`)
+
+The Kubernetes `convex-backend` Secret and ConfigMap configure Convex's internal S3 storage buckets (`S3_STORAGE_*`). External offer and price monitor image mirroring uses the `@convex-dev/r2` Convex component, which reads its configuration from Convex deployment runtime environment variables rather than pod env vars.
+
+1. Set the R2 runtime variables on the Convex deployment from `packages/backend`:
+
+   ```sh
+   cd packages/backend
+   bunx convex env set R2_BUCKET "rastreia-promo-images"
+   bunx convex env set R2_ENDPOINT "https://<CLOUDFLARE_ACCOUNT_ID>.r2.cloudflarestorage.com"
+   bunx convex env set R2_ACCESS_KEY_ID "<R2_ACCESS_KEY_ID>"
+   bunx convex env set R2_SECRET_ACCESS_KEY "<R2_SECRET_ACCESS_KEY>"
+   bunx convex env set R2_PUBLIC_URL "https://i.rastreia.promo"
+   ```
+
+2. Push Convex functions and (optionally) backfill existing offers and price monitors to serve images from `https://i.rastreia.promo`:
+
+   ```sh
+   cd packages/backend
+   bunx convex dev --once
+   bunx convex run imageStorage:backfillExternalImagesInternal '{"batchSize":100}'
+   ```
+
 ## TLS renewal
 
 When renewing the certificate, update the TLS Secret and restart Caddy so it loads the new certificate:
@@ -136,4 +159,4 @@ kubectl rollout restart deployment/convex-edge -n rastreia-promo
 - Keep the Convex filesystem claim mounted at `/convex/data`; Convex uses it for local state and file-backed data.
 - The manifests use `ghcr.io/convex/convex-backend:latest` to match the existing Compose setup. For reproducible releases, replace `latest` with a tested backend version and upgrade deliberately.
 - The backend uses one replica and a `Recreate` strategy because it has a single `ReadWriteOnce` filesystem claim and represents one Convex instance.
-- The Convex app's runtime environment (for example `SITE_URL`, `GOOGLE_CLIENT_ID`, and `GOOGLE_CLIENT_SECRET`) is separate from the backend infrastructure settings. Configure those on the Convex deployment with the Convex CLI as appropriate for the app.
+- The Convex app's runtime environment (for example `SITE_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and the `@convex-dev/r2` image CDN variables `R2_BUCKET`, `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_PUBLIC_URL`) is separate from the backend infrastructure settings. Configure those on the Convex deployment with the Convex CLI as appropriate for the app.

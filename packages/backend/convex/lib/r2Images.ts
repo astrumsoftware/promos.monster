@@ -1,70 +1,38 @@
 "use node";
 
 import { createHash } from "node:crypto";
-import { HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { R2 } from "@convex-dev/r2";
 import sharp from "sharp";
+import { components } from "../_generated/api";
+import type { ActionCtx } from "../_generated/server";
 import { getImageCdnBaseUrl, isMirrorableExternalImageUrl } from "./cdnUrl";
 import { safeFetch } from "./safeFetch";
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const USER_AGENT = "Mozilla/5.0 (compatible; RastreiaPromoBot/1.0; +https://rastreia.promo)";
 
-interface R2ImagesConfig {
-  endpoint: string;
+interface R2Config {
   bucket: string;
+  endpoint: string;
   accessKeyId: string;
   secretAccessKey: string;
-  publicBaseUrl: string;
 }
 
-let cachedClientKey = "";
-let cachedClient: S3Client | null = null;
-
-function getR2ImagesConfig(): R2ImagesConfig | null {
+function getR2Config(): R2Config | null {
+  const bucket = (process.env.R2_BUCKET ?? "").trim();
   const endpoint = (process.env.R2_ENDPOINT ?? "").trim().replace(/\/+$/, "");
-  const bucket = (process.env.R2_IMAGES_BUCKET ?? "").trim();
   const accessKeyId = (process.env.R2_ACCESS_KEY_ID ?? "").trim();
   const secretAccessKey = (process.env.R2_SECRET_ACCESS_KEY ?? "").trim();
-  if (!endpoint || !bucket || !accessKeyId || !secretAccessKey) {
+  if (!bucket || !endpoint || !accessKeyId || !secretAccessKey) {
     return null;
   }
-  return {
-    endpoint,
-    bucket,
-    accessKeyId,
-    secretAccessKey,
-    publicBaseUrl: getImageCdnBaseUrl(),
-  };
+  return { bucket, endpoint, accessKeyId, secretAccessKey };
 }
 
-function getS3Client(config: R2ImagesConfig): S3Client {
-  const key = `${config.endpoint}|${config.accessKeyId}`;
-  if (cachedClient && cachedClientKey === key) {
-    return cachedClient;
-  }
-  cachedClientKey = key;
-  cachedClient = new S3Client({
-    region: "auto",
-    endpoint: config.endpoint,
-    forcePathStyle: true,
-    requestChecksumCalculation: "WHEN_REQUIRED",
-    responseChecksumValidation: "WHEN_REQUIRED",
-    credentials: {
-      accessKeyId: config.accessKeyId,
-      secretAccessKey: config.secretAccessKey,
-    },
-  });
-  return cachedClient;
-}
-
-function isNotFoundError(err: unknown): boolean {
-  if (!err || typeof err !== "object") return false;
-  const e = err as { name?: string; Code?: string; $metadata?: { httpStatusCode?: number } };
-  if (e.$metadata?.httpStatusCode === 404) return true;
-  return e.name === "NotFound" || e.name === "NoSuchKey" || e.Code === "NotFound" || e.Code === "NoSuchKey";
-}
-
-export async function mirrorExternalImageToR2(sourceUrl: string): Promise<{
+export async function mirrorExternalImageToR2(
+  ctx: ActionCtx,
+  sourceUrl: string
+): Promise<{
   cdnUrl: string;
   key: string;
   bytes: number;
@@ -73,8 +41,10 @@ export async function mirrorExternalImageToR2(sourceUrl: string): Promise<{
   const trimmed = sourceUrl.trim();
   if (!isMirrorableExternalImageUrl(trimmed)) return null;
 
-  const config = getR2ImagesConfig();
+  const config = getR2Config();
   if (!config) return null;
+
+  const r2 = new R2(components.r2, config);
 
   try {
     const res = await safeFetch(trimmed, {
@@ -118,27 +88,26 @@ export async function mirrorExternalImageToR2(sourceUrl: string): Promise<{
 
     const hash = createHash("sha256").update(jpeg).digest("hex");
     const key = `img/${hash.slice(0, 2)}/${hash}.jpg`;
-    const cdnUrl = `${config.publicBaseUrl}/${key}`;
-    const client = getS3Client(config);
+    const cdnUrl = `${getImageCdnBaseUrl()}/${key}`;
 
-    try {
-      await client.send(new HeadObjectCommand({ Bucket: config.bucket, Key: key }));
+    const existing = await r2.getMetadata(ctx, key);
+    if (existing) {
       return { cdnUrl, key, bytes: jpeg.byteLength, deduplicated: true };
-    } catch (headErr) {
-      if (!isNotFoundError(headErr)) {
-        throw headErr;
-      }
     }
 
-    await client.send(
-      new PutObjectCommand({
-        Bucket: config.bucket,
-        Key: key,
-        Body: jpeg,
-        ContentType: "image/jpeg",
-        CacheControl: "public, max-age=31536000, immutable",
-      })
-    );
+    try {
+      await r2.store(ctx, jpeg, {
+        key,
+        type: "image/jpeg",
+        cacheControl: "public, max-age=31536000, immutable",
+      });
+    } catch (storeErr) {
+      const msg = storeErr instanceof Error ? storeErr.message : String(storeErr);
+      if (msg.includes("Metadata already exists for key")) {
+        return { cdnUrl, key, bytes: jpeg.byteLength, deduplicated: true };
+      }
+      throw storeErr;
+    }
 
     return { cdnUrl, key, bytes: jpeg.byteLength, deduplicated: false };
   } catch (err) {
