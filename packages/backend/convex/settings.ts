@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import type { MutationCtx } from "./_generated/server";
-import { internalMutation, mutation, query } from "./_generated/server";
+import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import { applyRulesToProviderChannels } from "./channels";
 import {
   DEFAULT_COUPON_PATTERN,
@@ -320,6 +320,131 @@ export const setShopeeCredsInternal = internalMutation({
       appId: cleanId,
       secret: finalSecret,
     };
+  },
+});
+
+export const getTelegramBotConfigInternal = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    const docs = await ctx.db.query("settings").collect();
+    const map = new Map(docs.map((d) => [d.key, d.value]));
+
+    const panelToken = String(map.get("telegramBotToken") ?? "").trim();
+    const envToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
+    const token = panelToken || envToken;
+    const tokenSource: "panel" | "env" | "none" = panelToken
+      ? "panel"
+      : envToken
+        ? "env"
+        : "none";
+
+    const panelSecret = String(map.get("telegramWebhookSecret") ?? "").trim();
+    const envSecret = (process.env.TELEGRAM_WEBHOOK_SECRET || "").trim();
+    const webhookSecret = panelSecret || envSecret;
+    const secretSource: "panel" | "env" | "none" = panelSecret
+      ? "panel"
+      : envSecret
+        ? "env"
+        : "none";
+
+    return {
+      token,
+      webhookSecret,
+      tokenSource,
+      secretSource,
+      botUsername: String(map.get("telegramBotUsername") ?? ""),
+      botName: String(map.get("telegramBotName") ?? ""),
+      webhookUrl: String(map.get("telegramWebhookUrl") ?? ""),
+      commandsSyncedAt: Number(map.get("telegramCommandsSyncedAt") ?? 0) || 0,
+    };
+  },
+});
+
+export const getTelegramBotStatus = query({
+  args: {},
+  handler: async (ctx) => {
+    await requireAdmin(ctx);
+    const docs = await ctx.db.query("settings").collect();
+    const map = new Map(docs.map((d) => [d.key, d.value]));
+
+    const panelToken = String(map.get("telegramBotToken") ?? "").trim();
+    const envToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
+    const tokenSource: "panel" | "env" | "none" = panelToken
+      ? "panel"
+      : envToken
+        ? "env"
+        : "none";
+
+    const panelSecret = String(map.get("telegramWebhookSecret") ?? "").trim();
+    const envSecret = (process.env.TELEGRAM_WEBHOOK_SECRET || "").trim();
+    const secretSource: "panel" | "env" | "none" = panelSecret
+      ? "panel"
+      : envSecret
+        ? "env"
+        : "none";
+
+    const defaultWebhookUrl = process.env.CONVEX_SITE_URL
+      ? `${process.env.CONVEX_SITE_URL.replace(/\/$/, "")}/telegram/webhook`
+      : "";
+
+    return {
+      configured: Boolean(panelToken || envToken),
+      hasPanelToken: Boolean(panelToken),
+      hasEnvToken: Boolean(envToken),
+      tokenSource,
+      hasWebhookSecret: Boolean(panelSecret || envSecret),
+      secretSource,
+      botUsername: String(map.get("telegramBotUsername") ?? ""),
+      botName: String(map.get("telegramBotName") ?? ""),
+      webhookUrl: String(map.get("telegramWebhookUrl") ?? ""),
+      defaultWebhookUrl,
+      commandsSyncedAt: Number(map.get("telegramCommandsSyncedAt") ?? 0) || 0,
+    };
+  },
+});
+
+export const setTelegramBotConfigInternal = internalMutation({
+  args: {
+    token: v.optional(v.string()),
+    webhookSecret: v.optional(v.string()),
+    botUsername: v.optional(v.string()),
+    botName: v.optional(v.string()),
+    webhookUrl: v.optional(v.string()),
+    commandsSyncedAt: v.optional(v.number()),
+    clearPanelConfig: v.optional(v.boolean()),
+  },
+  handler: async (ctx, args) => {
+    if (args.clearPanelConfig) {
+      await Promise.all([
+        upsertSettingKey(ctx, "telegramBotToken", ""),
+        upsertSettingKey(ctx, "telegramWebhookSecret", ""),
+        upsertSettingKey(ctx, "telegramBotUsername", ""),
+        upsertSettingKey(ctx, "telegramBotName", ""),
+        upsertSettingKey(ctx, "telegramWebhookUrl", ""),
+        upsertSettingKey(ctx, "telegramCommandsSyncedAt", 0),
+      ]);
+      return { ok: true };
+    }
+
+    if (args.token !== undefined) {
+      await upsertSettingKey(ctx, "telegramBotToken", args.token.trim());
+    }
+    if (args.webhookSecret !== undefined) {
+      await upsertSettingKey(ctx, "telegramWebhookSecret", args.webhookSecret.trim());
+    }
+    if (args.botUsername !== undefined) {
+      await upsertSettingKey(ctx, "telegramBotUsername", args.botUsername.trim());
+    }
+    if (args.botName !== undefined) {
+      await upsertSettingKey(ctx, "telegramBotName", args.botName.trim());
+    }
+    if (args.webhookUrl !== undefined) {
+      await upsertSettingKey(ctx, "telegramWebhookUrl", args.webhookUrl.trim());
+    }
+    if (args.commandsSyncedAt !== undefined) {
+      await upsertSettingKey(ctx, "telegramCommandsSyncedAt", args.commandsSyncedAt);
+    }
+    return { ok: true };
   },
 });
 
