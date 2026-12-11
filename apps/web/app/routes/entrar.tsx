@@ -1,10 +1,10 @@
 import { api } from "@promos.monster/backend/api";
 import { useConvexAuth, useMutation } from "convex/react";
-import { AlertCircle, Eye, EyeOff, Loader2, WifiOff, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { AlertCircle, ArrowRight, Loader2, ShieldCheck, WifiOff, X } from "lucide-react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import "~/auth.css";
-import { AuthShell } from "~/components/auth/auth-shell";
+import { AuthShell, GoogleIcon } from "~/components/auth/auth-shell";
 import { useAuthClient } from "~/lib/auth-client";
 import { SITE_NAME, buildMeta } from "~/lib/seo";
 
@@ -12,17 +12,18 @@ export function meta() {
   return buildMeta({
     title: `Entrar · ${SITE_NAME}`,
     description:
-      "Entre ou crie sua conta gratuita para salvar alertas de queda de preço e acompanhar suas categorias favoritas.",
+      "Entre com sua conta Google para salvar alertas de queda de preço e acompanhar suas categorias favoritas.",
     path: "/entrar",
     noindex: true,
   });
 }
 
+type SocialProviderId = "google";
+
 type AuthErrorKind =
   | "network"
-  | "credentials"
-  | "exists"
-  | "validation"
+  | "cancelled"
+  | "unavailable"
   | "rate_limit"
   | "oauth"
   | "generic";
@@ -31,12 +32,11 @@ type AuthErrorFeedback = {
   kind: AuthErrorKind;
   title: string;
   detail: string;
-  suggestedTab?: "signin" | "signup";
 };
 
 function buildAuthError(
   input: { message?: string; code?: string },
-  context: "signin" | "signup" | "google" | "profile"
+  context: "social" | "profile"
 ): AuthErrorFeedback {
   const raw = `${input.code ?? ""} ${input.message ?? ""}`.toLowerCase();
   const offline = typeof navigator !== "undefined" && navigator.onLine === false;
@@ -61,58 +61,29 @@ function buildAuthError(
   }
 
   if (
-    raw.includes("invalid_email_or_password") ||
-    raw.includes("invalid email or password") ||
-    raw.includes("invalid credentials") ||
-    raw.includes("invalid password")
+    raw.includes("access_denied") ||
+    raw.includes("cancelled") ||
+    raw.includes("canceled") ||
+    raw.includes("user_cancelled")
   ) {
     return {
-      kind: "credentials",
-      title: "E-mail ou senha incorretos",
-      detail: "Confira seus dados e tente novamente, ou continue com o Google.",
-    };
-  }
-
-  if (raw.includes("user_not_found") || raw.includes("user not found")) {
-    return {
-      kind: "credentials",
-      title: "Conta não encontrada",
-      detail: "Não encontramos cadastro com este e-mail. Que tal criar sua conta agora?",
-      suggestedTab: "signup",
+      kind: "cancelled",
+      title: "Login cancelado no Google",
+      detail: "Nenhum problema — quando quiser entrar, é só tentar novamente abaixo.",
     };
   }
 
   if (
-    raw.includes("user_already_exists") ||
-    raw.includes("user already exists") ||
-    raw.includes("already exists") ||
-    raw.includes("email already")
+    raw.includes("provider_not_found") ||
+    raw.includes("provider not found") ||
+    raw.includes("provider is not enabled") ||
+    raw.includes("social provider") ||
+    raw.includes("not configured")
   ) {
     return {
-      kind: "exists",
-      title: "Este e-mail já tem cadastro",
-      detail: "Você já possui uma conta por aqui. Entre com sua senha ou use o Google.",
-      suggestedTab: "signin",
-    };
-  }
-
-  if (
-    raw.includes("password_too_short") ||
-    raw.includes("password too short") ||
-    raw.includes("at least 8")
-  ) {
-    return {
-      kind: "validation",
-      title: "Senha muito curta",
-      detail: "Escolha uma senha com pelo menos 8 caracteres.",
-    };
-  }
-
-  if (raw.includes("invalid_email") || raw.includes("invalid email")) {
-    return {
-      kind: "validation",
-      title: "E-mail inválido",
-      detail: "Confira se o endereço está completo (ex.: voce@exemplo.com).",
+      kind: "unavailable",
+      title: "Login com Google indisponível no momento",
+      detail: "A conexão com o Google não está respondendo agora. Tente novamente em instantes.",
     };
   }
 
@@ -128,73 +99,81 @@ function buildAuthError(
     };
   }
 
-  if (context === "google") {
+  if (context === "social") {
     return {
       kind: "oauth",
       title: "Não foi possível entrar com o Google",
-      detail: "Tente novamente ou acesse usando seu e-mail e senha abaixo.",
+      detail: "Tente novamente em instantes ou confira se os pop-ups/cookies não estão bloqueados.",
     };
   }
 
   return {
     kind: "generic",
     title: "Não foi possível concluir o acesso",
-    detail: "Ocorreu um problema inesperado. Tente novamente em instantes.",
+    detail: "Ocorreu um problema inesperado ao preparar sua conta. Tente novamente em instantes.",
   };
 }
 
-function GoogleIcon() {
-  return (
-    <svg className="h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        fill="#4285F4"
-        d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.44a5.5 5.5 0 0 1-2.39 3.61v3h3.86c2.26-2.08 3.58-5.14 3.58-8.85Z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.86-3c-1.07.72-2.44 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.96H1.28v3.09A12 12 0 0 0 12 24Z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M5.27 14.28A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.37-2.28V6.63H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.37l3.99-3.09Z"
-      />
-      <path
-        fill="#EA4335"
-        d="M12 4.76c1.76 0 3.34.61 4.59 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.63l3.99 3.09c.95-2.85 3.6-4.96 6.73-4.96Z"
-      />
-    </svg>
-  );
-}
+type SocialProviderOption = {
+  id: SocialProviderId;
+  name: string;
+  label: string;
+  loadingLabel: string;
+  icon: () => ReactNode;
+};
+
+const SOCIAL_PROVIDERS: readonly SocialProviderOption[] = [
+  {
+    id: "google",
+    name: "Google",
+    label: "Continuar com Google",
+    loadingLabel: "Conectando com Google...",
+    icon: () => <GoogleIcon />,
+  },
+];
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const authClient = useAuthClient();
   const { isAuthenticated } = useConvexAuth();
   const ensureProfile = useMutation(api.users.ensureProfile);
 
-  const initialTab =
-    searchParams.get("modo") === "cadastro" || searchParams.get("tab") === "signup"
-      ? "signup"
-      : "signin";
-
-  const [tab, setTab] = useState<"signin" | "signup">(initialTab);
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
-  const [awaitingAuth, setAwaitingAuth] = useState(false);
+  const [activeProvider, setActiveProvider] = useState<SocialProviderId | null>(null);
+  const [awaitingProfile, setAwaitingProfile] = useState(false);
   const [error, setError] = useState<AuthErrorFeedback | null>(null);
   const ensuringRef = useRef(false);
 
-  const busy = submitting || googleLoading || awaitingAuth;
+  const busy = activeProvider !== null || awaitingProfile;
+
+  const urlError = searchParams.get("error");
+  const urlErrorDescription = searchParams.get("error_description");
+
+  useEffect(() => {
+    if (!urlError && !urlErrorDescription) return;
+    setError(
+      buildAuthError(
+        {
+          code: urlError ?? undefined,
+          message: urlErrorDescription ?? undefined,
+        },
+        "social"
+      )
+    );
+  }, [urlError, urlErrorDescription]);
+
+  function clearUrlErrorParams() {
+    if (!searchParams.has("error") && !searchParams.has("error_description")) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete("error");
+    next.delete("error_description");
+    setSearchParams(next, { replace: true });
+  }
 
   useEffect(() => {
     if (!isAuthenticated || ensuringRef.current) return;
     ensuringRef.current = true;
-    setSubmitting(true);
+    setAwaitingProfile(true);
     let cancelled = false;
 
     void ensureProfile()
@@ -205,9 +184,8 @@ export default function LoginPage() {
       .catch((err: unknown) => {
         if (cancelled) return;
         ensuringRef.current = false;
-        setAwaitingAuth(false);
-        setSubmitting(false);
-        setGoogleLoading(false);
+        setAwaitingProfile(false);
+        setActiveProvider(null);
         setError(
           buildAuthError(
             { message: err instanceof Error ? err.message : undefined },
@@ -221,131 +199,48 @@ export default function LoginPage() {
     };
   }, [isAuthenticated, ensureProfile, navigate]);
 
-  useEffect(() => {
-    if (!awaitingAuth || isAuthenticated) return;
-    const timer = window.setTimeout(() => {
-      setAwaitingAuth(false);
-      setSubmitting(false);
-      setError({
-        kind: "network",
-        title: "A conexão demorou para responder",
-        detail: "Seu acesso foi validado, mas a sessão não sincronizou a tempo. Tente novamente.",
-      });
-    }, 10000);
-    return () => window.clearTimeout(timer);
-  }, [awaitingAuth, isAuthenticated]);
-
-  function switchTab(nextTab: "signin" | "signup") {
-    if (tab === nextTab) return;
-    setTab(nextTab);
+  async function handleSocialSignIn(providerId: SocialProviderId) {
     setError(null);
-    setShowPassword(false);
-  }
+    clearUrlErrorParams();
+    setActiveProvider(providerId);
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setSubmitting(true);
     try {
-      const res =
-        tab === "signin"
-          ? await authClient.signIn.email({ email, password })
-          : await authClient.signUp.email({ name, email, password });
+      const res = await authClient.signIn.social({
+        provider: providerId,
+        callbackURL: "/entrar",
+        errorCallbackURL: "/entrar",
+      });
 
-      if (res.error) {
+      if (res?.error) {
         const errCode =
           "code" in res.error && typeof res.error.code === "string"
             ? res.error.code
             : undefined;
-        setError(buildAuthError({ message: res.error.message, code: errCode }, tab));
-        setSubmitting(false);
-        return;
+        setError(buildAuthError({ message: res.error.message, code: errCode }, "social"));
+        setActiveProvider(null);
       }
-
-      authClient.updateSession();
-      setAwaitingAuth(true);
     } catch (err) {
       setError(
         buildAuthError(
           { message: err instanceof Error ? err.message : undefined },
-          tab
+          "social"
         )
       );
-      setSubmitting(false);
+      setActiveProvider(null);
     }
   }
 
-  async function handleGoogleSignIn() {
+  function handleDismissError() {
     setError(null);
-    setGoogleLoading(true);
-    try {
-      await authClient.signIn.social({
-        provider: "google",
-        callbackURL: "/rastrear",
-      });
-    } catch (err) {
-      setError(
-        buildAuthError(
-          { message: err instanceof Error ? err.message : undefined },
-          "google"
-        )
-      );
-      setGoogleLoading(false);
-    }
+    clearUrlErrorParams();
   }
-
-  const emailInvalid =
-    error?.kind === "credentials" ||
-    error?.kind === "exists" ||
-    (error?.kind === "validation" && error.title === "E-mail inválido");
-
-  const passwordInvalid =
-    error?.kind === "credentials" ||
-    (error?.kind === "validation" && error.title === "Senha muito curta");
 
   return (
     <AuthShell
-      title={tab === "signin" ? "Bem-vindo de volta" : "Crie sua conta grátis"}
-      subtitle={
-        tab === "signin"
-          ? "Acesse seus produtos monitorados e alertas de queda de preço."
-          : "Leva menos de um minuto para começar a receber alertas quando o preço cair."
-      }
-      mascotMood={busy ? "working" : tab === "signup" ? "happy" : "idle"}
+      title="Entre na sua conta"
+      subtitle="Acesse seus alertas de queda de preço e categorias favoritas em um clique — sem senha para lembrar."
+      mascotMood={busy ? "working" : "idle"}
     >
-      <div
-        role="tablist"
-        aria-label="Modo de acesso"
-        className="mb-5 grid grid-cols-2 gap-1 rounded-[12px] border border-[color:var(--auth-line)] bg-[color:var(--auth-tab-track)] p-1"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "signin"}
-          onClick={() => switchTab("signin")}
-          className={`h-9 rounded-[9px] text-sm font-semibold transition ${
-            tab === "signin"
-              ? "bg-[color:var(--auth-tab-active)] text-[color:var(--auth-ink)] shadow-xs"
-              : "text-[color:var(--auth-ink-2)] hover:text-[color:var(--auth-ink)]"
-          }`}
-        >
-          Entrar
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "signup"}
-          onClick={() => switchTab("signup")}
-          className={`h-9 rounded-[9px] text-sm font-semibold transition ${
-            tab === "signup"
-              ? "bg-[color:var(--auth-tab-active)] text-[color:var(--auth-ink)] shadow-xs"
-              : "text-[color:var(--auth-ink-2)] hover:text-[color:var(--auth-ink)]"
-          }`}
-        >
-          Criar conta
-        </button>
-      </div>
-
       {error && (
         <div className="auth-alert auth-alert--error" role="alert" aria-live="assertive">
           <span className="auth-alert-icon" aria-hidden="true">
@@ -358,19 +253,10 @@ export default function LoginPage() {
           <div className="auth-alert-content">
             <strong className="auth-alert-title">{error.title}</strong>
             <p className="auth-alert-detail">{error.detail}</p>
-            {error.suggestedTab ? (
-              <button
-                type="button"
-                onClick={() => switchTab(error.suggestedTab!)}
-                className="auth-alert-action"
-              >
-                {error.suggestedTab === "signin" ? "Ir para Entrar" : "Criar conta grátis"}
-              </button>
-            ) : null}
           </div>
           <button
             type="button"
-            onClick={() => setError(null)}
+            onClick={handleDismissError}
             className="auth-alert-dismiss"
             aria-label="Fechar aviso"
           >
@@ -379,114 +265,48 @@ export default function LoginPage() {
         </div>
       )}
 
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => void handleGoogleSignIn()}
-        className="auth-oauth-btn"
-      >
-        {googleLoading ? (
-          <Loader2 className="h-[18px] w-[18px] animate-spin" aria-hidden="true" />
-        ) : (
-          <GoogleIcon />
-        )}
-        <span>{googleLoading ? "Conectando com Google..." : "Continuar com Google"}</span>
-      </button>
-
-      <div className="relative my-4 flex items-center">
-        <span className="h-px flex-1 bg-[color:var(--auth-line)]" />
-        <span className="px-3 text-[11px] font-semibold uppercase tracking-wider text-[color:var(--auth-ink-3)]">
-          ou use seu e-mail
-        </span>
-        <span className="h-px flex-1 bg-[color:var(--auth-line)]" />
-      </div>
-
-      <form onSubmit={handleSubmit} className="auth-form">
-        {tab === "signup" && (
-          <label className="auth-field">
-            <span className="auth-label">Nome</span>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => {
-                setName(e.target.value);
-                if (error) setError(null);
-              }}
-              className="auth-input"
-              autoComplete="name"
-              placeholder="Como quer ser chamado"
-              required
-              autoFocus
-            />
-          </label>
-        )}
-
-        <label className="auth-field">
-          <span className="auth-label">E-mail</span>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              if (error) setError(null);
-            }}
-            className="auth-input"
-            autoComplete="email"
-            placeholder="voce@exemplo.com"
-            aria-invalid={emailInvalid ? true : undefined}
-            required
-            autoFocus={tab === "signin"}
-          />
-        </label>
-
-        <div className="auth-field">
-          <label htmlFor="auth-password" className="auth-label">
-            Senha
-          </label>
-          <div className="auth-input-wrap">
-            <input
-              id="auth-password"
-              type={showPassword ? "text" : "password"}
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                if (error) setError(null);
-              }}
-              className="auth-input auth-input--password"
-              autoComplete={tab === "signin" ? "current-password" : "new-password"}
-              placeholder={tab === "signin" ? "Sua senha" : "Crie uma senha"}
-              aria-invalid={passwordInvalid ? true : undefined}
-              minLength={tab === "signup" ? 8 : undefined}
-              required
-            />
+      <div className="auth-social-stack">
+        {SOCIAL_PROVIDERS.map((provider) => {
+          const isConnecting = activeProvider === provider.id;
+          const isSyncing = awaitingProfile && !isConnecting;
+          return (
             <button
+              key={provider.id}
               type="button"
-              onClick={() => setShowPassword((prev) => !prev)}
-              className="auth-password-toggle"
-              aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
-              aria-pressed={showPassword}
+              disabled={busy}
+              onClick={() => void handleSocialSignIn(provider.id)}
+              className="auth-oauth-btn"
             >
-              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              <span className="auth-oauth-icon" aria-hidden="true">
+                {isConnecting || isSyncing ? (
+                  <Loader2 className="h-[19px] w-[19px] animate-spin" />
+                ) : (
+                  provider.icon()
+                )}
+              </span>
+              <span className="auth-oauth-label">
+                {isSyncing
+                  ? "Preparando sua conta..."
+                  : isConnecting
+                    ? provider.loadingLabel
+                    : provider.label}
+              </span>
+              <ArrowRight
+                className="auth-oauth-chevron h-4 w-4"
+                aria-hidden="true"
+              />
             </button>
-          </div>
-          {tab === "signup" && <span className="auth-hint">Mínimo de 8 caracteres.</span>}
-        </div>
+          );
+        })}
 
-        <button type="submit" disabled={busy} className="auth-submit">
-          {(submitting || awaitingAuth) && (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          )}
-          <span>
-            {submitting || awaitingAuth
-              ? tab === "signin"
-                ? "Entrando..."
-                : "Criando conta..."
-              : tab === "signin"
-                ? "Entrar"
-                : "Criar conta grátis"}
-          </span>
-        </button>
-      </form>
+        <div className="auth-trust-note">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[color:var(--auth-accent)]" aria-hidden="true" />
+          <p>
+            Se for seu primeiro acesso, criamos sua conta automaticamente usando apenas seu nome e
+            e-mail — nenhuma senha é armazenada.
+          </p>
+        </div>
+      </div>
     </AuthShell>
   );
 }
