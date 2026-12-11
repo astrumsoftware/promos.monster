@@ -6,10 +6,19 @@ metadata:
 data:
   CONVEX_CLOUD_ORIGIN: https://api.rastreia.promo
   CONVEX_SITE_ORIGIN: https://auth.rastreia.promo
+  AWS_REGION: auto
+  AWS_S3_DISABLE_CHECKSUMS: "true"
+  AWS_S3_DISABLE_SSE: "true"
+  AWS_S3_FORCE_PATH_STYLE: "true"
   DISABLE_METRICS_ENDPOINT: "true"
   DOCUMENT_RETENTION_DELAY: "172800"
   INSTANCE_NAME: convex-rastreia-promo
   RUST_LOG: info
+  S3_STORAGE_EXPORTS_BUCKET: rastreia-convex-exports
+  S3_STORAGE_FILES_BUCKET: rastreia-convex-files
+  S3_STORAGE_MODULES_BUCKET: rastreia-convex-modules
+  S3_STORAGE_SEARCH_BUCKET: rastreia-convex-search
+  S3_STORAGE_SNAPSHOT_IMPORTS_BUCKET: rastreia-convex-snapshot-imports
   TMPDIR: /convex/data/tmp
 ---
 apiVersion: v1
@@ -91,6 +100,21 @@ spec:
                 secretKeyRef:
                   name: convex-backend
                   key: INSTANCE_SECRET
+            - name: S3_ENDPOINT_URL
+              valueFrom:
+                secretKeyRef:
+                  name: convex-backend
+                  key: S3_ENDPOINT_URL
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: convex-backend
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: convex-backend
+                  key: AWS_SECRET_ACCESS_KEY
           volumeMounts:
             - name: data
               mountPath: /convex/data

@@ -8,7 +8,8 @@ These manifests deploy the self-hosted Convex backend and a Caddy TLS proxy behi
 - `https://auth.rastreia.promo` resolves to the second NLB and routes through Caddy to Convex port `3211` (Convex site/HTTP actions).
 - Both NLBs listen on standard HTTPS port `443`, each with a different public IP. The API NLB uses the supplied reserved address `XXX.XXX.XXX.XXX`; OKE assigns a separate address to the auth NLB. Both forward TCP `443` to Caddy's TLS listener. The NLBs do not terminate TLS or route by hostname; Caddy terminates TLS and routes by hostname.
 - Neon is an external managed PostgreSQL service. OKE needs outbound network access to the Neon endpoint on TCP `5432`; Convex connects over TLS. `POSTGRES_URL` is stored in the `convex-backend` Kubernetes Secret.
-- Convex's `/convex/data` directory uses a `50Gi` OCI Block Volume claim (`oci-bv`, `ReadWriteOnce`).
+- Convex's S3-compatible internal storage (files, exports, snapshot imports, modules, and search indexes) is backed by five private Cloudflare R2 buckets configured in `backend.yaml` via `S3_STORAGE_*_BUCKET`, `S3_ENDPOINT_URL`, `AWS_ACCESS_KEY_ID`, and `AWS_SECRET_ACCESS_KEY`.
+- Convex's `/convex/data` directory uses a `5Gi` OCI Block Volume claim (`oci-bv`, `ReadWriteOnce`) for `TMPDIR` / local scratch state.
 
 ## Prerequisites
 
@@ -17,7 +18,15 @@ These manifests deploy the self-hosted Convex backend and a Caddy TLS proxy behi
 3. A Neon project and a database named `convex_self_hosted`. Use Neon's direct connection string and configure Convex's `POSTGRES_URL` without the database path or query string; Convex selects its own database name. Ensure the OKE subnet has outbound access to the Neon endpoint on TCP `5432`. Leave `DO_NOT_REQUIRE_SSL` unset so the backend uses TLS for Neon.
 4. A TLS certificate whose SANs cover both `api.rastreia.promo` and `auth.rastreia.promo`, plus its private key.
 5. OCI network security rules allowing client ingress on TCP `443` and allowing NLB-to-backend traffic and health checks as required by the OKE/NLB subnet topology. The manifests refer to the configured backend NSG. Restrict rules to the appropriate sources where possible.
-6. `kubectl` configured for the cluster. No Helm or Native Ingress Controller installation is required.
+6. Cloudflare R2 buckets and an R2 API Token (Object Read & Write):
+   - Create five private R2 buckets for Convex internal storage:
+     - `rastreia-convex-files`
+     - `rastreia-convex-exports`
+     - `rastreia-convex-snapshot-imports`
+     - `rastreia-convex-modules`
+     - `rastreia-convex-search`
+   - Create one public R2 bucket for mirrored offer/monitor images (for example `rastreia-promo-images`) and connect the custom domain `i.rastreia.promo` to it in Cloudflare R2.
+7. `kubectl` configured for the cluster. No Helm or Native Ingress Controller installation is required.
 
 ## Configure and apply
 
@@ -31,7 +40,7 @@ These manifests deploy the self-hosted Convex backend and a Caddy TLS proxy behi
 
    If the database already exists, the command may report that; do not drop or recreate a database containing data. If you prefer a different database name, change `INSTANCE_NAME` in `backend.yaml` to the matching Convex instance name.
 
-2. Create the namespace and backend Secret. Paste the full Neon connection string at the prompt. The command strips its database path and query parameters for `POSTGRES_URL`, as required by the self-hosted Convex backend. It also creates a persistent instance secret; retain that value when updating the Kubernetes Secret.
+2. Create the namespace and backend Secret. Paste the full Neon connection string and Cloudflare R2 credentials at the prompts. The command strips the database path and query parameters for `POSTGRES_URL`, as required by the self-hosted Convex backend. It also creates a persistent instance secret; retain that value when updating the Kubernetes Secret.
 
    ```sh
    kubectl apply -f deploy/oke/namespace.yaml
@@ -39,15 +48,35 @@ These manifests deploy the self-hosted Convex backend and a Caddy TLS proxy behi
    NEON_CONNECTION_STRING="$(python3 -c 'import getpass; print(getpass.getpass("Neon direct connection string: "), end="")')"
    POSTGRES_URL="$(printf '%s' "$NEON_CONNECTION_STRING" | python3 -c 'import sys; from urllib.parse import urlsplit; u = urlsplit(sys.stdin.read().strip()); print(f"{u.scheme}://{u.netloc}")')"
    INSTANCE_SECRET="$(openssl rand -hex 32)"
+   CF_ACCOUNT_ID="$(python3 -c 'import getpass; print(getpass.getpass("Cloudflare Account ID: "), end="")')"
+   AWS_ACCESS_KEY_ID="$(python3 -c 'import getpass; print(getpass.getpass("R2 Access Key ID: "), end="")')"
+   AWS_SECRET_ACCESS_KEY="$(python3 -c 'import getpass; print(getpass.getpass("R2 Secret Access Key: "), end="")')"
+   S3_ENDPOINT_URL="https://${CF_ACCOUNT_ID}.r2.cloudflarestorage.com"
+
    kubectl create secret generic convex-backend \
      --namespace rastreia-promo \
      --from-literal=POSTGRES_URL="$POSTGRES_URL" \
      --from-literal=INSTANCE_SECRET="$INSTANCE_SECRET" \
-     --from-literal=INSTANCE_NAME="convex-rastreia-promo"
-   unset POSTGRES_URL INSTANCE_SECRET
+     --from-literal=INSTANCE_NAME="convex-rastreia-promo" \
+     --from-literal=S3_ENDPOINT_URL="$S3_ENDPOINT_URL" \
+     --from-literal=AWS_ACCESS_KEY_ID="$AWS_ACCESS_KEY_ID" \
+     --from-literal=AWS_SECRET_ACCESS_KEY="$AWS_SECRET_ACCESS_KEY"
+   unset NEON_CONNECTION_STRING POSTGRES_URL INSTANCE_SECRET CF_ACCOUNT_ID AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY S3_ENDPOINT_URL
    ```
 
-   This command is for the initial Secret creation. Store the Neon connection string and generated `INSTANCE_SECRET` securely. If updating an existing Secret later, preserve its current `INSTANCE_SECRET` rather than generating a new one.
+   This command is for the initial Secret creation. Store the Neon connection string, R2 credentials, and generated `INSTANCE_SECRET` securely. If updating an existing Secret later, preserve its current `INSTANCE_SECRET` and `POSTGRES_URL` rather than generating new ones — for example, patch only the R2 keys into the existing Secret:
+
+   ```sh
+   kubectl create secret generic convex-backend \
+     --namespace rastreia-promo \
+     --from-literal=POSTGRES_URL="$(kubectl get secret convex-backend -n rastreia-promo -o jsonpath='{.data.POSTGRES_URL}' | base64 -d)" \
+     --from-literal=INSTANCE_SECRET="$(kubectl get secret convex-backend -n rastreia-promo -o jsonpath='{.data.INSTANCE_SECRET}' | base64 -d)" \
+     --from-literal=INSTANCE_NAME="convex-rastreia-promo" \
+     --from-literal=S3_ENDPOINT_URL="https://<CLOUDFLARE_ACCOUNT_ID>.r2.cloudflarestorage.com" \
+     --from-literal=AWS_ACCESS_KEY_ID="<R2_ACCESS_KEY_ID>" \
+     --from-literal=AWS_SECRET_ACCESS_KEY="<R2_SECRET_ACCESS_KEY>" \
+     --dry-run=client -o yaml | kubectl apply -f -
+   ```
 
 3. Create the TLS Secret. Both hostnames must be covered by the certificate; include the full certificate chain in `fullchain.pem`:
 
