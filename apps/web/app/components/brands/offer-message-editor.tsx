@@ -1,5 +1,5 @@
-import { api } from "@promos.monster/backend/api";
-import type { Id } from "@promos.monster/backend/dataModel";
+import { api } from "@rastreia.promo/backend/api";
+import type { Id } from "@rastreia.promo/backend/dataModel";
 import { useMutation } from "convex/react";
 import { Check, MessageSquareText, Save, Send, Sparkles } from "lucide-react";
 import { useRef, useState } from "react";
@@ -24,8 +24,8 @@ const VARIABLES: Array<{ key: string; label: string; example: string }> = [
   { key: "{{bloco_cupom}}", label: "Bloco Cupom", example: "🏷️ Cupom: `JBL15`" },
   { key: "{{cupom}}", label: "Só o código", example: "JBL15" },
   { key: "{{link}}", label: "Link afiliado", example: "https://amzn.to/promos" },
-  { key: "{{marca}}", label: "Sua marca", example: "Promos Monster" },
-  { key: "{{vitrine}}", label: "Sua vitrine", example: "https://promos.monster" },
+  { key: "{{marca}}", label: "Sua marca", example: "Rastreia Promo" },
+  { key: "{{vitrine}}", label: "Sua vitrine", example: "https://rastreia.promo" },
 ];
 
 const DEFAULT_PRESET_TEXT = `🔥 *{{titulo}}*\n\n💰 {{bloco_preco}}\n{{bloco_cupom}}\n🏪 Loja: {{loja}}\n\n🛒 *Compre aqui:* {{link}}`;
@@ -50,7 +50,7 @@ const PRESETS: Array<{ name: string; text: string }> = [
 ];
 
 function renderPreview(template: string, withCoupon: boolean, brandName: string): string {
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://promos.monster";
+  const origin = typeof window !== "undefined" ? window.location.origin : "https://rastreia.promo";
   const map: Record<string, string> = {
     "{{titulo}}": "Fone JBL Tune 520BT Bluetooth 57h",
     "{{loja}}": "Amazon",
@@ -63,7 +63,7 @@ function renderPreview(template: string, withCoupon: boolean, brandName: string)
     "{{bloco_cupom}}": withCoupon ? "🏷️ Cupom: `JBL15`" : "",
     "{{cupom}}": withCoupon ? "JBL15" : "",
     "{{link}}": "https://www.amazon.com.br/dp/B0C1.../?tag=seucanal-20",
-    "{{marca}}": brandName || "Promos Monster",
+    "{{marca}}": brandName || "Rastreia Promo",
     "{{vitrine}}": origin,
   };
 
@@ -309,7 +309,7 @@ export function OfferMessageEditor({
                 ))}
               </div>
               <div className="mt-1.5 flex items-center justify-between px-1 text-[10px] text-[#64748b] dark:text-[#94a3b8]">
-                <span>{brandName || "Promos Monster"}</span>
+                <span>{brandName || "Rastreia Promo"}</span>
                 <span>19:42 ✓✓</span>
               </div>
             </div>

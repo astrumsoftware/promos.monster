@@ -1,4 +1,4 @@
-import { formatBRL, formatOfferMessage, textForNetwork } from "@promos.monster/core";
+import { formatBRL, formatOfferMessage, textForNetwork } from "@rastreia.promo/core";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 import { NetworkBadge, SOCIAL_NETWORKS } from "./network-badges";

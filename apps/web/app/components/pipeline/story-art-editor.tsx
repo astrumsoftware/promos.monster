@@ -1,5 +1,5 @@
-import { api } from "@promos.monster/backend/api";
-import { formatBRL } from "@promos.monster/core";
+import { api } from "@rastreia.promo/backend/api";
+import { formatBRL } from "@rastreia.promo/core";
 import { useAction } from "convex/react";
 import {
   AlignCenter,
@@ -409,7 +409,7 @@ export function StoryArtEditor({
             <input
               value={template.handle}
               onChange={(e) => update("handle", e.target.value)}
-              placeholder="@promosmonster"
+              placeholder="@rastreiapromo"
               className="field-input mt-1.5 !min-h-[40px] !py-1.5 text-sm"
               maxLength={31}
             />

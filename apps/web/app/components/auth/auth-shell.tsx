@@ -71,7 +71,7 @@ export function AuthShell({
 }) {
   return (
     <div className="auth-shell">
-      <aside className="auth-showcase" aria-label="Benefícios da sua conta no Promos Monster">
+      <aside className="auth-showcase" aria-label="Benefícios da sua conta no Rastreia Promo">
         <div>
           <p className="auth-headline font-display">
             Nunca mais pague caro pelo que você quer comprar.
@@ -117,7 +117,7 @@ export function AuthShell({
             <AvatarLogo size={34} mood={mascotMood} className="shrink-0" />
             <div className="min-w-0 leading-none">
               <span className="auth-brand font-display truncate text-base font-extrabold tracking-tight">
-                promos.monster
+                rastreia.promo
               </span>
               <span className="auth-brand-sub mt-0.5 block truncate text-[11px] font-medium">
                 ofertas e alertas de preço

@@ -1,4 +1,4 @@
-import { api } from "@promos.monster/backend/api";
+import { api } from "@rastreia.promo/backend/api";
 import { useMutation, useQuery } from "convex/react";
 import {
   AlertTriangle,
@@ -46,7 +46,7 @@ export default function AdminAccountPage() {
 
   useEffect(() => {
     if (!viewer) return;
-    setVitrineName(viewer.vitrineName || "Promos Monster");
+    setVitrineName(viewer.vitrineName || "Rastreia Promo");
     setName(viewer.name || "");
     setTelegramUsername(viewer.profile?.telegramUsername || "");
     setEmail(viewer.email || "");
@@ -79,7 +79,7 @@ export default function AdminAccountPage() {
     try {
       await updateProfile({
         name: name.trim(),
-        vitrineName: vitrineName.trim() || "Promos Monster",
+        vitrineName: vitrineName.trim() || "Rastreia Promo",
         telegramUsername: telegramUsername.trim(),
       });
       setFeedback({ type: "ok", text: "Dados da conta atualizados." });
@@ -219,7 +219,7 @@ export default function AdminAccountPage() {
                 <input
                   value={vitrineName}
                   onChange={(e) => setVitrineName(e.target.value)}
-                  placeholder="Ex.: Promos Monster"
+                  placeholder="Ex.: Rastreia Promo"
                   required
                   className="field-input"
                 />

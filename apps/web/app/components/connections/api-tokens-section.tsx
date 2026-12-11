@@ -1,5 +1,5 @@
-import { api } from "@promos.monster/backend/api";
-import type { Id } from "@promos.monster/backend/dataModel";
+import { api } from "@rastreia.promo/backend/api";
+import type { Id } from "@rastreia.promo/backend/dataModel";
 import { useMutation, useQuery } from "convex/react";
 import { Check, Copy, KeyRound, Plus, Terminal, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -23,7 +23,7 @@ export function ApiTokensSection({ onNotice }: ApiTokensSectionProps) {
 
   const apiBaseUrl =
     (typeof import.meta !== "undefined" && import.meta.env?.VITE_CONVEX_SITE_URL) ||
-    "https://auth.promos.monster";
+    "https://auth.rastreia.promo";
 
   async function handleCreateToken(e: React.FormEvent) {
     e.preventDefault();
@@ -64,7 +64,7 @@ export function ApiTokensSection({ onNotice }: ApiTokensSectionProps) {
             </h2>
           </div>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-ink-3">
-            Gere um token Bearer para conectar o OpenBot, agentes de IA, n8n ou Make diretamente ao seu Promos Monster — para consultar ofertas, criar ofertas/cupons e disparar nos canais por API.
+            Gere um token Bearer para conectar o OpenBot, agentes de IA, n8n ou Make diretamente ao seu Rastreia Promo — para consultar ofertas, criar ofertas/cupons e disparar nos canais por API.
           </p>
         </div>
       </div>
@@ -171,7 +171,7 @@ export function ApiTokensSection({ onNotice }: ApiTokensSectionProps) {
           </div>
           <pre className="overflow-x-auto rounded-[10px] bg-subtle p-3.5 font-mono text-[11px] leading-relaxed text-ink">
 {`curl -X POST ${apiBaseUrl}/api/v1/offers \\
-  -H "Authorization: Bearer SEU_TOKEN_PM_LIVE" \\
+  -H "Authorization: Bearer SEU_TOKEN_RP_LIVE" \\
   -H "Content-Type: application/json" \\
   -d '{"text": "SSD 1TB R$ 349 https://www.amazon.com.br/dp/B0BBWH1R8H", "dispatch": true}'`}
           </pre>

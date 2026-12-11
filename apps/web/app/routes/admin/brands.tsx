@@ -1,6 +1,6 @@
-import { api } from "@promos.monster/backend/api";
-import type { Id } from "@promos.monster/backend/dataModel";
-import { STORE_NAMES, isValidTag, normalizeMLTag, validateMLTag } from "@promos.monster/core";
+import { api } from "@rastreia.promo/backend/api";
+import type { Id } from "@rastreia.promo/backend/dataModel";
+import { STORE_NAMES, isValidTag, normalizeMLTag, validateMLTag } from "@rastreia.promo/core";
 import { useAction, useMutation, useQuery } from "convex/react";
 import {
   Check,
@@ -939,7 +939,7 @@ export default function AdminBrandsPage() {
           <BrandIdentityCard
             brandId={selectedBrand._id}
             brandName={selectedBrand.name}
-            initialHandle={selectedBrand.handle || settings?.brandHandle || "@promosmonster"}
+            initialHandle={selectedBrand.handle || settings?.brandHandle || "@rastreiapromo"}
             initialLogoUrl={selectedBrand.logoUrl || settings?.logoUrl || ""}
             onSaved={() => {
               setNotice("Identidade visual (logo e @) salva!");

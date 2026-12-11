@@ -1,6 +1,6 @@
-import { api } from "@promos.monster/backend/api";
-import type { Id } from "@promos.monster/backend/dataModel";
-import { NICHES, STORE_NAMES, formatBRL, type DetectedStore } from "@promos.monster/core";
+import { api } from "@rastreia.promo/backend/api";
+import type { Id } from "@rastreia.promo/backend/dataModel";
+import { NICHES, STORE_NAMES, formatBRL, type DetectedStore } from "@rastreia.promo/core";
 import { useAction, useConvexAuth, useMutation, useQuery } from "convex/react";
 import {
   Bell,

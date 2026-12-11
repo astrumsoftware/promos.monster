@@ -1,6 +1,6 @@
-import { api } from "@promos.monster/backend/api";
-import type { Id } from "@promos.monster/backend/dataModel";
-import { NICHES, STORE_NAMES, formatBRL, type DetectedStore } from "@promos.monster/core";
+import { api } from "@rastreia.promo/backend/api";
+import type { Id } from "@rastreia.promo/backend/dataModel";
+import { NICHES, STORE_NAMES, formatBRL, type DetectedStore } from "@rastreia.promo/core";
 import { useAction, useMutation, useQuery } from "convex/react";
 import {
   Check,
@@ -876,7 +876,7 @@ export default function AdminOffersPage() {
       {storyOffer && (
         <StoryCardModal
           offer={storyOffer}
-          initialHandle={settings?.brandHandle || "@promosmonster"}
+          initialHandle={settings?.brandHandle || "@rastreiapromo"}
           initialLogo={settings?.logoUrl || ""}
           onClose={() => setStoryOffer(null)}
         />
@@ -884,7 +884,7 @@ export default function AdminOffersPage() {
 
       <OfferDispatchDrawer
         offer={dispatchOffer}
-        brandName={activeBrand?.name || "Promos Monster"}
+        brandName={activeBrand?.name || "Rastreia Promo"}
         brandTemplate={activeBrand?.messageTemplate || ""}
         channels={channels ?? []}
         onClose={() => setDispatchOffer(null)}

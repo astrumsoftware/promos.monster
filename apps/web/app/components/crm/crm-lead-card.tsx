@@ -1,4 +1,4 @@
-import { formatBRL } from "@promos.monster/core";
+import { formatBRL } from "@rastreia.promo/core";
 import { Check, Copy, MessageCircle, Plus, Send, Sparkles, Trash2, UserCheck } from "lucide-react";
 import { useState } from "react";
 

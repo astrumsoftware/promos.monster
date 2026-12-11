@@ -1,6 +1,6 @@
-import { api } from "@promos.monster/backend/api";
-import type { Id } from "@promos.monster/backend/dataModel";
-import { NICHES, OFFICIAL_STORES, STORE_NAMES, formatBRL } from "@promos.monster/core";
+import { api } from "@rastreia.promo/backend/api";
+import type { Id } from "@rastreia.promo/backend/dataModel";
+import { NICHES, OFFICIAL_STORES, STORE_NAMES, formatBRL } from "@rastreia.promo/core";
 import { useAction, useMutation, useQuery } from "convex/react";
 import { ArrowLeft, Check } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";

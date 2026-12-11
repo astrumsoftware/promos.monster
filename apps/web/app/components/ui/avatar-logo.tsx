@@ -57,7 +57,7 @@ export function AvatarLogo({ size = 36, className = "", mood = "idle" }: AvatarL
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
-      aria-label="Mascote Promos Monster"
+      aria-label="Mascote Rastreia Promo"
     >
       {/* Antena */}
       <rect x="46" y="10" width="8" height="14" rx="4" fill="#D94E0F" />

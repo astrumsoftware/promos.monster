@@ -1,4 +1,4 @@
-import { api } from "@promos.monster/backend/api";
+import { api } from "@rastreia.promo/backend/api";
 import { useAction, useQuery } from "convex/react";
 import {
   AlertCircle,
@@ -44,7 +44,7 @@ export function TelegramBotSection({ onNotice }: TelegramBotSectionProps) {
 
   const apiBaseUrl =
     (typeof import.meta !== "undefined" && import.meta.env?.VITE_CONVEX_SITE_URL) ||
-    "https://auth.promos.monster";
+    "https://auth.rastreia.promo";
 
   const [token, setToken] = useState("");
   const [webhookUrl, setWebhookUrl] = useState("");

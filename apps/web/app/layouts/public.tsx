@@ -1,4 +1,4 @@
-import { api } from "@promos.monster/backend/api";
+import { api } from "@rastreia.promo/backend/api";
 import { useConvexAuth, useQuery } from "convex/react";
 import { BellRing, LogIn, LogOut, ShieldCheck } from "lucide-react";
 import { Link, NavLink, Outlet } from "react-router";
@@ -12,8 +12,8 @@ export default function PublicLayout() {
   const viewer = useQuery(api.users.viewer, isAuthenticated ? {} : "skip");
   const vitrineConfig = useQuery(api.settings.getPublicVitrineConfig);
 
-  const brandName = vitrineConfig?.vitrineName || "Promos Monster";
-  const brandHandle = vitrineConfig?.brandHandle || "@promosmonster";
+  const brandName = vitrineConfig?.vitrineName || "Rastreia Promo";
+  const brandHandle = vitrineConfig?.brandHandle || "@rastreiapromo";
 
   return (
     <div className="flex min-h-screen flex-col text-ink">

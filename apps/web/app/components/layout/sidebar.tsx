@@ -52,7 +52,7 @@ function useCollapsed() {
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("promos-monster:sidebar");
+      const saved = localStorage.getItem("rastreia-promo:sidebar");
       const isCollapsed = saved === "collapsed";
       document.documentElement.dataset.sidebar = isCollapsed ? "collapsed" : "expanded";
       setCollapsed(isCollapsed);
@@ -66,7 +66,7 @@ function useCollapsed() {
       const next = !current;
       document.documentElement.dataset.sidebar = next ? "collapsed" : "expanded";
       try {
-        localStorage.setItem("promos-monster:sidebar", next ? "collapsed" : "expanded");
+        localStorage.setItem("rastreia-promo:sidebar", next ? "collapsed" : "expanded");
       } catch {
         /* ignore storage errors */
       }
@@ -154,9 +154,9 @@ export function Sidebar({
   health,
   testMode,
   hasRealTag = true,
-  operationName = "Promos Monster",
+  operationName = "Rastreia Promo",
   monitorsHit = 0,
-  brandHandle = "@promosmonster",
+  brandHandle = "@rastreiapromo",
   logoUrl = "",
   adminEmail,
   onSignOut,
@@ -338,7 +338,7 @@ export function Sidebar({
           {!mini && (
             <span className="min-w-0">
               <span className="display block truncate text-[18px] font-extrabold leading-none tracking-[-0.03em] text-ink">
-                promos.monster
+                rastreia.promo
               </span>
               <span className="mt-1 block truncate text-[11px] font-medium text-ink-3">
                 ofertas no automático
@@ -352,7 +352,7 @@ export function Sidebar({
         <div className="mx-3 mb-4 rounded-[15px] bg-canvas/85 p-3 shadow-[0_1px_2px_rgba(24,22,20,0.04)]">
           <div className="min-w-0">
             <p className="truncate text-[13.5px] font-bold leading-tight text-ink">
-              {operationName || "Promos Monster"}
+              {operationName || "Rastreia Promo"}
             </p>
             <p className="mt-0.5 truncate text-[11.5px] text-ink-3">
               {brandHandle || "Sua operação"}
@@ -486,7 +486,7 @@ export function Sidebar({
         <Link to="/admin" className="flex items-center gap-2.5">
           <AvatarLogo size={30} />
           <span className="display text-[17px] font-extrabold tracking-[-0.03em] text-ink">
-            promos.monster
+            rastreia.promo
           </span>
         </Link>
         <div className="flex items-center gap-1.5">

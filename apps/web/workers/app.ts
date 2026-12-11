@@ -1,6 +1,6 @@
-import { api } from "@promos.monster/backend/api";
-import type { Id } from "@promos.monster/backend/dataModel";
-import { STORE_NAMES, deviceFromUA, formatBRL, isBotUA, sha1Hex, type DetectedStore } from "@promos.monster/core";
+import { api } from "@rastreia.promo/backend/api";
+import type { Id } from "@rastreia.promo/backend/dataModel";
+import { STORE_NAMES, deviceFromUA, formatBRL, isBotUA, sha1Hex, type DetectedStore } from "@rastreia.promo/core";
 import { ConvexHttpClient } from "convex/browser";
 import { createRequestHandler } from "react-router";
 
@@ -13,7 +13,7 @@ declare module "react-router" {
   }
 }
 
-const SITE_URL = "https://promos.monster";
+const SITE_URL = "https://rastreia.promo";
 
 const requestHandler = createRequestHandler(
   () => import("virtual:react-router/server-build"),
@@ -21,7 +21,7 @@ const requestHandler = createRequestHandler(
 );
 
 function getConvexClient(env: Env): ConvexHttpClient {
-  const url = env.VITE_CONVEX_URL || "https://api.promos.monster";
+  const url = env.VITE_CONVEX_URL || "https://api.rastreia.promo";
   return new ConvexHttpClient(url);
 }
 
@@ -163,7 +163,7 @@ export default {
 
     // GEO llms.txt index for AI search engines and assistants
     if (url.pathname === "/llms.txt") {
-      let siteName = "Promos Monster";
+      let siteName = "Rastreia Promo";
       let subtitle =
         "Achados verificados do dia com link direto de loja oficial, cupons ativos e alertas de queda de preço.";
       let coupons: Array<{

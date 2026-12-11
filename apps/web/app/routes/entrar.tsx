@@ -1,4 +1,4 @@
-import { api } from "@promos.monster/backend/api";
+import { api } from "@rastreia.promo/backend/api";
 import { useConvexAuth, useMutation } from "convex/react";
 import { AlertCircle, ArrowRight, Loader2, ShieldCheck, WifiOff, X } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";

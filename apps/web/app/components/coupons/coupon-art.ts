@@ -1,4 +1,4 @@
-import { convertAffiliateLink, type BrandAffiliateTags } from "@promos.monster/core";
+import { convertAffiliateLink, type BrandAffiliateTags } from "@rastreia.promo/core";
 
 export interface StoreStyle {
   name: string;
@@ -399,7 +399,7 @@ export async function renderCouponArtPng(params: {
     const footerY = cardY + cardH - 64;
     const logoSrc = params.projectLogoUrl?.trim() || getDefaultProjectLogoDataUrl();
     const projImg = await loadImage(logoSrc);
-    const handleText = (params.handle || "@promosmonster").trim();
+    const handleText = (params.handle || "@rastreiapromo").trim();
 
     ctx.font = "700 34px system-ui, -apple-system, 'Segoe UI', sans-serif";
     const textW = handleText ? ctx.measureText(handleText).width : 0;

@@ -1,5 +1,5 @@
-import { api } from "@promos.monster/backend/api";
-import type { Id } from "@promos.monster/backend/dataModel";
+import { api } from "@rastreia.promo/backend/api";
+import type { Id } from "@rastreia.promo/backend/dataModel";
 import { useMutation } from "convex/react";
 import { Check, ImagePlus, Loader2, Save, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -22,7 +22,7 @@ export function BrandIdentityCard({
   const generateLogoUploadUrl = useMutation(api.brands.generateLogoUploadUrl);
   const updateBrand = useMutation(api.brands.update);
 
-  const [handle, setHandle] = useState(initialHandle || "@promosmonster");
+  const [handle, setHandle] = useState(initialHandle || "@rastreiapromo");
   const [logoPreview, setLogoPreview] = useState(initialLogoUrl || "");
   const [logoUrlInput, setLogoUrlInput] = useState(initialLogoUrl || "");
   const [pendingStorageId, setPendingStorageId] = useState<Id<"_storage"> | null>(null);
@@ -33,7 +33,7 @@ export function BrandIdentityCard({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setHandle(initialHandle || "@promosmonster");
+    setHandle(initialHandle || "@rastreiapromo");
     setLogoPreview(initialLogoUrl || "");
     setLogoUrlInput(initialLogoUrl || "");
     setPendingStorageId(null);
@@ -92,7 +92,7 @@ export function BrandIdentityCard({
     setSaved(false);
     setError(null);
     try {
-      const cleanHandle = handle.trim() || "@promosmonster";
+      const cleanHandle = handle.trim() || "@rastreiapromo";
       await updateBrand({
         id: brandId,
         handle: cleanHandle,
@@ -193,7 +193,7 @@ export function BrandIdentityCard({
           type="text"
           value={handle}
           onChange={(e) => setHandle(e.target.value)}
-          placeholder="@promosmonster"
+          placeholder="@rastreiapromo"
           className="field-input font-mono text-sm"
         />
         <p className="text-[11px] text-ink-3">
