@@ -39,7 +39,7 @@ export default {
 
     // Edge health / ping for custom short-link verification
     if (url.pathname === "/l/ping") {
-      return new Response("pega-ok", {
+      return new Response("pong-ok", {
         headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" },
       });
     }
@@ -51,6 +51,7 @@ export default {
       const body = [
         "User-agent: *",
         "Allow: /",
+        "Allow: /sitemap.xml",
         "Disallow: /admin",
         "Disallow: /entrar",
         "Disallow: /ir/",
