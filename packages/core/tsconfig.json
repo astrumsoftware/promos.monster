@@ -1,5 +1,5 @@
 {
-  "extends": "@promos.monster/config/tsconfig.base.json",
+  "extends": "@rastreia.promo/config/tsconfig.base.json",
   "compilerOptions": {
     "lib": ["ESNext", "DOM"],
     "types": [],

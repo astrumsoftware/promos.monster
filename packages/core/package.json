@@ -1,5 +1,5 @@
 {
-  "name": "@promos.monster/core",
+  "name": "@rastreia.promo/core",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
     "test": "bun test"
   },
   "devDependencies": {
-    "@promos.monster/config": "workspace:*",
+    "@rastreia.promo/config": "workspace:*",
     "typescript": "^6.0.3"
   }
 }

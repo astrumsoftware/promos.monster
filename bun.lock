@@ -8,7 +8,7 @@
         "zod": "catalog:",
       },
       "devDependencies": {
-        "@promos.monster/config": "workspace:*",
+        "@rastreia.promo/config": "workspace:*",
         "@types/node": "catalog:",
         "oxfmt": "^0.74.0",
         "oxlint": "^1.87.0",
@@ -16,20 +16,20 @@
       },
     },
     "apps/web": {
-      "name": "@promos.monster/web",
+      "name": "@rastreia.promo/web",
       "version": "1.0.0",
       "dependencies": {
         "@convex-dev/better-auth": "catalog:",
         "@fontsource-variable/bricolage-grotesque": "^5.3.1",
         "@fontsource-variable/instrument-sans": "^5.3.1",
         "@fontsource/ibm-plex-mono": "^5.3.2",
-        "@promos.monster/backend": "workspace:*",
-        "@promos.monster/core": "workspace:*",
         "@radix-ui/react-label": "^2.1.7",
         "@radix-ui/react-separator": "^1.1.7",
         "@radix-ui/react-slot": "^1.2.3",
         "@radix-ui/react-switch": "^1.2.5",
         "@radix-ui/react-tabs": "^1.1.12",
+        "@rastreia.promo/backend": "workspace:*",
+        "@rastreia.promo/core": "workspace:*",
         "better-auth": "catalog:",
         "class-variance-authority": "^0.7.1",
         "clsx": "^2.1.1",
@@ -54,13 +54,13 @@
       },
     },
     "packages/backend": {
-      "name": "@promos.monster/backend",
+      "name": "@rastreia.promo/backend",
       "version": "1.0.0",
       "dependencies": {
         "@better-auth/expo": "catalog:",
         "@convex-dev/better-auth": "catalog:",
         "@fontsource/ibm-plex-mono": "^5.2.5",
-        "@promos.monster/core": "workspace:*",
+        "@rastreia.promo/core": "workspace:*",
         "@resvg/resvg-js": "^2.6.2",
         "better-auth": "catalog:",
         "convex": "catalog:",
@@ -69,21 +69,21 @@
         "zod": "catalog:",
       },
       "devDependencies": {
-        "@promos.monster/config": "workspace:*",
+        "@rastreia.promo/config": "workspace:*",
         "@types/bun": "^1.4.4",
         "@types/node": "catalog:",
         "typescript": "^6.0.3",
       },
     },
     "packages/config": {
-      "name": "@promos.monster/config",
+      "name": "@rastreia.promo/config",
       "version": "0.0.0",
     },
     "packages/core": {
-      "name": "@promos.monster/core",
+      "name": "@rastreia.promo/core",
       "version": "1.0.0",
       "devDependencies": {
-        "@promos.monster/config": "workspace:*",
+        "@rastreia.promo/config": "workspace:*",
         "typescript": "^6.0.3",
       },
     },
@@ -412,14 +412,6 @@
 
     "@poppinss/exception": ["@poppinss/exception@1.2.3", "", {}, "sha512-dCED+QRChTVatE9ibtoaxc+WkdzOSjYTKi/+uacHWIsfodVfpsueo3+DKpgU5Px8qXjgmXkSvhXvSCz3fnP9lw=="],
 
-    "@promos.monster/backend": ["@promos.monster/backend@workspace:packages/backend"],
-
-    "@promos.monster/config": ["@promos.monster/config@workspace:packages/config"],
-
-    "@promos.monster/core": ["@promos.monster/core@workspace:packages/core"],
-
-    "@promos.monster/web": ["@promos.monster/web@workspace:apps/web"],
-
     "@radix-ui/react-collection": ["@radix-ui/react-collection@1.2.3", "", { "dependencies": { "@radix-ui/react-compose-refs": "1.1.7", "@radix-ui/react-context": "1.3.2", "@radix-ui/react-primitive": "2.2.3", "@radix-ui/react-slot": "1.5.3", "@radix-ui/react-use-layout-effect": "1.1.6" }, "peerDependencies": { "@types/react": "*", "@types/react-dom": "*", "react": "^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc", "react-dom": "^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc" }, "optionalPeers": ["@types/react", "@types/react-dom"] }, "sha512-ByuDXrnXmEkaOj+eKZ5BnABpbedXP8Vr5fqjaOxqqWJjyDL/3/aI+tXldG56M3xYgW2rwDYryFlVLOG5c31NQA=="],
 
     "@radix-ui/react-compose-refs": ["@radix-ui/react-compose-refs@1.1.7", "", { "peerDependencies": { "@types/react": "*", "react": "^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc" }, "optionalPeers": ["@types/react"] }, "sha512-e6g9aoeXgkZmhXjQAgEYEfZp9Pn7xu/RquJI2SkR+QvAZy6rMP2zUcZJOXcmzAL2/arwQrx69L+3KfkJsqNG7Q=="],
@@ -459,6 +451,14 @@
     "@radix-ui/react-use-size": ["@radix-ui/react-use-size@1.1.7", "", { "dependencies": { "@radix-ui/react-use-layout-effect": "1.1.6" }, "peerDependencies": { "@types/react": "*", "react": "^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc" }, "optionalPeers": ["@types/react"] }, "sha512-SVU8lpdEaNRFgItlPb+/jP5EJ9+bFGGlntsHEPipVa2eDWX2am1SFBBJz0gC6ICEApimGOwdgQAPNngPae9/KA=="],
 
     "@radix-ui/utils": ["@radix-ui/utils@0.0.5", "", { "peerDependencies": { "@types/react": "*", "@types/react-dom": "*", "react": "^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc", "react-dom": "^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc" }, "optionalPeers": ["@types/react", "@types/react-dom", "react", "react-dom"] }, "sha512-oWD8ir4kwvjnW3Qk6NJLRSYxnzZeQWuLX1uGu5X3RR3IXMoGIGRipKLoVAXpYE0AGjZIs3rIQI/LTjN+7/ZmeA=="],
+
+    "@rastreia.promo/backend": ["@rastreia.promo/backend@workspace:packages/backend"],
+
+    "@rastreia.promo/config": ["@rastreia.promo/config@workspace:packages/config"],
+
+    "@rastreia.promo/core": ["@rastreia.promo/core@workspace:packages/core"],
+
+    "@rastreia.promo/web": ["@rastreia.promo/web@workspace:apps/web"],
 
     "@react-router/dev": ["@react-router/dev@7.18.7", "", { "dependencies": { "@babel/core": "^7.27.7", "@babel/generator": "^7.27.5", "@babel/parser": "^7.27.7", "@babel/plugin-syntax-jsx": "^7.27.1", "@babel/preset-typescript": "^7.27.1", "@babel/traverse": "^7.27.7", "@babel/types": "^7.27.7", "@react-router/node": "7.18.7", "@remix-run/node-fetch-server": "^0.13.0", "arg": "^5.0.1", "babel-dead-code-elimination": "^1.0.6", "chokidar": "^4.0.0", "dedent": "^1.5.3", "es-module-lexer": "^1.3.1", "exit-hook": "2.2.1", "isbot": "^5.1.11", "jsesc": "3.0.2", "lodash": "^4.17.21", "p-map": "^7.0.3", "pathe": "^1.1.2", "picocolors": "^1.1.1", "pkg-types": "^2.3.0", "prettier": "^3.6.2", "react-refresh": "^0.14.0", "semver": "^7.3.7", "tinyglobby": "^0.2.14", "valibot": "^1.2.0", "vite-node": "^3.2.2" }, "peerDependencies": { "@react-router/serve": "^7.18.7", "@vitejs/plugin-rsc": "~0.5.21", "react-router": "^7.18.7", "react-server-dom-webpack": "^19.2.3", "typescript": "^5.1.0 || ^6.0.0", "vite": "^5.1.0 || ^6.0.0 || ^7.0.0 || ^8.0.0", "wrangler": "^3.28.2 || ^4.0.0" }, "optionalPeers": ["@react-router/serve", "@vitejs/plugin-rsc", "react-server-dom-webpack", "typescript", "wrangler"], "bin": { "react-router": "bin.js" } }, "sha512-fcftFvTiBy8xGqcJHWxZpxzymQQ0anILm7344v06X7esIqcwI6/vTZaTbvFRxvGhbhDx67JrmTeALyee1TiTLw=="],
 
