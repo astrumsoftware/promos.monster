@@ -1,4 +1,4 @@
-import { NICHES_BY_ID, isOfficialStore } from "@promos.monster/core";
+import { NICHES_BY_ID, isOfficialStore } from "@rastreia.promo/core";
 
 export type SelectionLevel = "all" | "good" | "hot" | "custom";
 

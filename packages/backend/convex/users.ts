@@ -112,7 +112,7 @@ export const viewer = query({
       email: authUser.email,
       name: profile?.name ?? authUser.name,
       role: profile?.role ?? "user",
-      vitrineName: String(vitrineRow?.value ?? "Promos Monster"),
+      vitrineName: String(vitrineRow?.value ?? "Rastreia Promo"),
       profile,
     };
   },
@@ -178,7 +178,7 @@ export const updateProfile = mutation({
     }
 
     if (args.vitrineName !== undefined && profile.role === "admin") {
-      const cleanVitrine = args.vitrineName.trim().slice(0, 120) || "Promos Monster";
+      const cleanVitrine = args.vitrineName.trim().slice(0, 120) || "Rastreia Promo";
       const existing = await ctx.db
         .query("settings")
         .withIndex("by_key", (q) => q.eq("key", "vitrineName"))

@@ -238,8 +238,8 @@ export const seedDefault = mutation({
     if (existing) return existing._id;
 
     return await ctx.db.insert("brands", {
-      name: "Promos Monster",
-      slug: "promos-monster",
+      name: "Rastreia Promo",
+      slug: "rastreia-promo",
       niches: ["tech", "celulares", "games", "casa"],
       blockedWords: ["usado", "recondicionado", "peca de reposicao"],
       minPrice: 20,
@@ -251,7 +251,7 @@ export const seedDefault = mutation({
       awinId: "",
       messageTemplate: DEFAULT_TEMPLATE,
       telegramTemplate: DEFAULT_TEMPLATE,
-      handle: "@promosmonster",
+      handle: "@rastreiapromo",
       logoUrl: "",
       active: true,
       createdAt: Date.now(),

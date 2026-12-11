@@ -1,4 +1,4 @@
-import { GENERAL_SOURCES, NICHES, telegramChannelFromUrl } from "@promos.monster/core";
+import { GENERAL_SOURCES, NICHES, telegramChannelFromUrl } from "@rastreia.promo/core";
 import { v } from "convex/values";
 import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import { requireAdmin } from "./users";

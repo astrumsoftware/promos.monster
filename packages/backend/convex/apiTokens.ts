@@ -18,7 +18,7 @@ function generateRawToken(): string {
   const hex = Array.from(bytes)
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
-  return `pm_live_${hex}`;
+  return `rp_live_${hex}`;
 }
 
 export const list = query({
@@ -119,7 +119,7 @@ export const getV1StatusInternal = internalQuery({
     ]);
     return {
       ok: true,
-      service: "promos.monster",
+      service: "rastreia.promo",
       offers: offers.length,
       channels: channels.length,
       activeChannels: channels.filter((c) => c.active).length,

@@ -1,6 +1,6 @@
 "use node";
 
-import { textForNetwork } from "@promos.monster/core";
+import { textForNetwork } from "@rastreia.promo/core";
 import { generateStoryArt } from "./storyArt";
 import { DEFAULT_STORY_TEMPLATE, type StoryTemplate } from "./storyTemplate";
 

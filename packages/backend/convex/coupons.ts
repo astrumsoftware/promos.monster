@@ -1,4 +1,4 @@
-import { looksLikeCouponCode } from "@promos.monster/core";
+import { looksLikeCouponCode } from "@rastreia.promo/core";
 import { v } from "convex/values";
 import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import { requireAdmin } from "./users";

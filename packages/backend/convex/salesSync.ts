@@ -1,6 +1,6 @@
 "use node";
 
-import { cleanSubId, subIdFromDestination } from "@promos.monster/core";
+import { cleanSubId, subIdFromDestination } from "@rastreia.promo/core";
 import { api, internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import type { ActionCtx } from "./_generated/server";
@@ -98,7 +98,9 @@ async function syncShopeeSales(
         .map(cleanSubId)
         .filter(Boolean);
       const subId =
-        parts.find((p) => knownSubIds.has(p)) || parts.find((p) => p !== "promosmonster") || "";
+        parts.find((p) => knownSubIds.has(p)) ||
+        parts.find((p) => p !== "rastreiapromo" && p !== "promosmonster") ||
+        "";
       const items = (n.orders || []).flatMap((o) => o.items || []);
 
       await ctx.runMutation(internal.tracking.upsertSaleInternal, {

@@ -9,7 +9,7 @@ import {
   extractUrlsFromText,
   formatBRL,
   parseBRLNumber,
-} from "@promos.monster/core";
+} from "@rastreia.promo/core";
 import { v } from "convex/values";
 import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";

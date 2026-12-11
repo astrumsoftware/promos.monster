@@ -38,9 +38,9 @@ export const DEFAULT_OPERATIONAL_SETTINGS: OperationalSettings = {
   expireOffersHours: 24,
   scheduleStart: "08:00",
   scheduleEnd: "23:00",
-  vitrineName: "Promos Monster",
+  vitrineName: "Rastreia Promo",
   vitrineSubtitle: "Achados verificados do dia com cupom e link direto.",
-  brandHandle: "@promosmonster",
+  brandHandle: "@rastreiapromo",
   logoUrl: "",
 };
 

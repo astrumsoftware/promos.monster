@@ -1,4 +1,4 @@
-import { convertAffiliateLink, type BrandAffiliateTags } from "@promos.monster/core";
+import { convertAffiliateLink, type BrandAffiliateTags } from "@rastreia.promo/core";
 
 export interface CouponPattern {
   style: "official" | "dark" | "custom";
