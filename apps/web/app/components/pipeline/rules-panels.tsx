@@ -6,7 +6,7 @@ import {
   offerDiscount,
   scoreOffer,
   type DetectedStore,
-} from "@promos.monster/core";
+} from "@rastreia.promo/core";
 import { Check, Send, Share2, ShieldCheck } from "lucide-react";
 import { useMemo, type ReactNode } from "react";
 import { Link } from "react-router";

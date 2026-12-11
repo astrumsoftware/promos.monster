@@ -1,6 +1,6 @@
-import { api } from "@promos.monster/backend/api";
-import type { Id } from "@promos.monster/backend/dataModel";
-import { NICHES, STORE_NAMES, type DetectedStore } from "@promos.monster/core";
+import { api } from "@rastreia.promo/backend/api";
+import type { Id } from "@rastreia.promo/backend/dataModel";
+import { NICHES, STORE_NAMES, type DetectedStore } from "@rastreia.promo/core";
 import { ConvexHttpClient } from "convex/browser";
 import { useMutation, useQuery } from "convex/react";
 import { ArrowRight, ArrowUpRight, BellRing, ChevronDown, Search, Tag, X } from "lucide-react";
@@ -166,7 +166,7 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
     setSortBy("recent");
   }
 
-  const brandHandle = vitrineConfig?.brandHandle || "@promosmonster";
+  const brandHandle = vitrineConfig?.brandHandle || "@rastreiapromo";
   const vitrineName = vitrineConfig?.vitrineName || SITE_NAME;
   const vitrineSubtitle =
     vitrineConfig?.vitrineSubtitle ||

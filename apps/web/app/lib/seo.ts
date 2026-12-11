@@ -1,8 +1,8 @@
 import type { MetaDescriptor } from "react-router";
 
-export const SITE_URL = "https://promos.monster";
-export const SITE_NAME = "Promos Monster";
-export const DEFAULT_OG_IMAGE = `${SITE_URL}/logos/promos.monster.png`;
+export const SITE_URL = "https://rastreia.promo";
+export const SITE_NAME = "Rastreia Promo";
+export const DEFAULT_OG_IMAGE = `${SITE_URL}/logos/rastreia.promo.png`;
 export const DEFAULT_OG_IMAGE_WIDTH = "400";
 export const DEFAULT_OG_IMAGE_HEIGHT = "400";
 export const DEFAULT_DESCRIPTION =
@@ -89,6 +89,6 @@ export function getConvexUrl(context?: {
   return (
     context?.cloudflare?.env?.VITE_CONVEX_URL ||
     import.meta.env.VITE_CONVEX_URL ||
-    "https://api.promos.monster"
+    "https://api.rastreia.promo"
   );
 }

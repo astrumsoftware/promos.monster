@@ -45,7 +45,12 @@ async function authenticateApiV1(
   const token = extractApiToken(request);
   if (!token) return { ok: false };
 
-  const envKey = (process.env.PROMOS_API_KEY || process.env.PEGA_OFERTA_API_KEY || "").trim();
+  const envKey = (
+    process.env.RASTREIA_PROMO_API_KEY ||
+    process.env.PROMOS_API_KEY ||
+    process.env.PEGA_OFERTA_API_KEY ||
+    ""
+  ).trim();
   if (envKey && constantTimeEqual(token, envKey)) {
     return { ok: true, origin: "env" };
   }
@@ -57,7 +62,7 @@ async function authenticateApiV1(
 function unauthorizedResponse(): Response {
   return jsonResponse(
     {
-      erro: "Token de API inválido ou ausente. Envie Authorization: Bearer pm_live_...",
+      erro: "Token de API inválido ou ausente. Envie Authorization: Bearer rp_live_...",
     },
     401
   );
@@ -67,7 +72,7 @@ http.route({
   path: "/health",
   method: "GET",
   handler: httpAction(async () => {
-    return jsonResponse({ ok: true, service: "promos.monster" });
+    return jsonResponse({ ok: true, service: "rastreia.promo" });
   }),
 });
 

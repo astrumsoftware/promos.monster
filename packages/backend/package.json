@@ -1,5 +1,5 @@
 {
-  "name": "@promos.monster/backend",
+  "name": "@rastreia.promo/backend",
   "version": "1.0.0",
   "description": "",
   "license": "ISC",
@@ -18,8 +18,10 @@
   "dependencies": {
     "@better-auth/expo": "catalog:",
     "@convex-dev/better-auth": "catalog:",
+    "@convex-dev/r2": "^0.11.1",
+    "@firecrawl/firecrawl-convex": "^0.1.1",
     "@fontsource/ibm-plex-mono": "^5.2.5",
-    "@promos.monster/core": "workspace:*",
+    "@rastreia.promo/core": "workspace:*",
     "@resvg/resvg-js": "^2.6.2",
     "better-auth": "catalog:",
     "convex": "catalog:",
@@ -28,7 +30,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@promos.monster/config": "workspace:*",
+    "@rastreia.promo/config": "workspace:*",
     "@types/bun": "^1.4.4",
     "@types/node": "catalog:",
     "typescript": "^6.0.3"

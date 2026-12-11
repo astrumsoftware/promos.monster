@@ -1,5 +1,5 @@
-import { api } from "@promos.monster/backend/api";
-import type { Id } from "@promos.monster/backend/dataModel";
+import { api } from "@rastreia.promo/backend/api";
+import type { Id } from "@rastreia.promo/backend/dataModel";
 import { useAction, useMutation, useQuery } from "convex/react";
 import {
   Check,

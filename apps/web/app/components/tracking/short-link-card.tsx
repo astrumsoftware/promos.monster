@@ -1,4 +1,4 @@
-import { SHORT_LINK_STORES, STORE_NAMES, type DetectedStore } from "@promos.monster/core";
+import { SHORT_LINK_STORES, STORE_NAMES, type DetectedStore } from "@rastreia.promo/core";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { useEffect, useState } from "react";
 import { SegmentedControl, formatRelativeTime } from "./tracking-charts";
@@ -48,7 +48,7 @@ export function ShortLinkCard({
   const [stores, setStores] = useState<string[]>(config.stores);
   const [busy, setBusy] = useState<"" | "save" | "test">("");
   const [error, setError] = useState("");
-  const [originFallback, setOriginFallback] = useState("https://promos.monster");
+  const [originFallback, setOriginFallback] = useState("https://rastreia.promo");
 
   useEffect(() => {
     if (typeof window !== "undefined" && window.location.origin) {
@@ -288,7 +288,7 @@ export function ShortLinkCard({
             <div className="space-y-2 border-t border-line px-3 py-3 text-xs text-ink-2">
               <p>
                 A rota <code className="text-ink">/l/:codigo</code> roda diretamente no Worker do{" "}
-                <strong className="text-ink">Promos Monster</strong>, registra o clique (único ou
+                <strong className="text-ink">Rastreia Promo</strong>, registra o clique (único ou
                 repetido, celular ou desktop) no Convex e redireciona instantaneamente para o link
                 com sua tag e sub-ID.
               </p>

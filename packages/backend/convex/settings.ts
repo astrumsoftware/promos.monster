@@ -14,6 +14,7 @@ import {
   validateTelegramRules,
 } from "./lib/socialRules";
 import { DEFAULT_STORY_TEMPLATE, validateStoryTemplate } from "./lib/storyTemplate";
+import { parseAdminIdentifiers } from "./lib/telegramAdmin";
 import { requireAdmin } from "./users";
 
 export interface OperationalSettings {
@@ -38,9 +39,9 @@ export const DEFAULT_OPERATIONAL_SETTINGS: OperationalSettings = {
   expireOffersHours: 24,
   scheduleStart: "08:00",
   scheduleEnd: "23:00",
-  vitrineName: "Promos Monster",
+  vitrineName: "Rastreia Promo",
   vitrineSubtitle: "Achados verificados do dia com cupom e link direto.",
-  brandHandle: "@promosmonster",
+  brandHandle: "@rastreiapromo",
   logoUrl: "",
 };
 
@@ -347,6 +348,17 @@ export const getTelegramBotConfigInternal = internalQuery({
         ? "env"
         : "none";
 
+    const rawPanelAdmins = map.get("telegramBotAdminIds");
+    const panelAdminIds = parseAdminIdentifiers(
+      Array.isArray(rawPanelAdmins)
+        ? rawPanelAdmins.map(String)
+        : typeof rawPanelAdmins === "string"
+          ? rawPanelAdmins
+          : undefined
+    );
+    const envAdminIds = parseAdminIdentifiers(process.env.TELEGRAM_BOT_ADMIN_IDS);
+    const adminIds = parseAdminIdentifiers([...panelAdminIds, ...envAdminIds]);
+
     return {
       token,
       webhookSecret,
@@ -356,6 +368,9 @@ export const getTelegramBotConfigInternal = internalQuery({
       botName: String(map.get("telegramBotName") ?? ""),
       webhookUrl: String(map.get("telegramWebhookUrl") ?? ""),
       commandsSyncedAt: Number(map.get("telegramCommandsSyncedAt") ?? 0) || 0,
+      adminIds,
+      panelAdminIds,
+      hasEnvAdminIds: envAdminIds.length > 0,
     };
   },
 });
@@ -383,6 +398,16 @@ export const getTelegramBotStatus = query({
         ? "env"
         : "none";
 
+    const rawPanelAdmins = map.get("telegramBotAdminIds");
+    const panelAdminIds = parseAdminIdentifiers(
+      Array.isArray(rawPanelAdmins)
+        ? rawPanelAdmins.map(String)
+        : typeof rawPanelAdmins === "string"
+          ? rawPanelAdmins
+          : undefined
+    );
+    const envAdminIds = parseAdminIdentifiers(process.env.TELEGRAM_BOT_ADMIN_IDS);
+
     const defaultWebhookUrl = process.env.CONVEX_SITE_URL
       ? `${process.env.CONVEX_SITE_URL.replace(/\/$/, "")}/telegram/webhook`
       : "";
@@ -399,6 +424,9 @@ export const getTelegramBotStatus = query({
       webhookUrl: String(map.get("telegramWebhookUrl") ?? ""),
       defaultWebhookUrl,
       commandsSyncedAt: Number(map.get("telegramCommandsSyncedAt") ?? 0) || 0,
+      adminIds: panelAdminIds,
+      hasEnvAdminIds: envAdminIds.length > 0,
+      hasFirecrawlKey: Boolean((process.env.FIRECRAWL_API_KEY || "").trim()),
     };
   },
 });
@@ -411,6 +439,7 @@ export const setTelegramBotConfigInternal = internalMutation({
     botName: v.optional(v.string()),
     webhookUrl: v.optional(v.string()),
     commandsSyncedAt: v.optional(v.number()),
+    adminIds: v.optional(v.array(v.string())),
     clearPanelConfig: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
@@ -422,6 +451,7 @@ export const setTelegramBotConfigInternal = internalMutation({
         upsertSettingKey(ctx, "telegramBotName", ""),
         upsertSettingKey(ctx, "telegramWebhookUrl", ""),
         upsertSettingKey(ctx, "telegramCommandsSyncedAt", 0),
+        upsertSettingKey(ctx, "telegramBotAdminIds", []),
       ]);
       return { ok: true };
     }
@@ -444,6 +474,31 @@ export const setTelegramBotConfigInternal = internalMutation({
     if (args.commandsSyncedAt !== undefined) {
       await upsertSettingKey(ctx, "telegramCommandsSyncedAt", args.commandsSyncedAt);
     }
+    if (args.adminIds !== undefined) {
+      await upsertSettingKey(ctx, "telegramBotAdminIds", parseAdminIdentifiers(args.adminIds));
+    }
+    return { ok: true };
+  },
+});
+
+export const getTelegramAdminStateInternal = internalQuery({
+  args: { key: v.string() },
+  handler: async (ctx, args) => {
+    const row = await ctx.db
+      .query("settings")
+      .withIndex("by_key", (q) => q.eq("key", args.key))
+      .first();
+    return row?.value ?? null;
+  },
+});
+
+export const setTelegramAdminStateInternal = internalMutation({
+  args: { key: v.string(), value: v.any() },
+  handler: async (ctx, args) => {
+    if (!args.key.startsWith("tgAdmin")) {
+      throw new Error("Invalid Telegram admin state key");
+    }
+    await upsertSettingKey(ctx, args.key, args.value);
     return { ok: true };
   },
 });

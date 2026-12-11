@@ -6,7 +6,7 @@ import {
   isOfficialStore,
   isOfficialStoreLink,
   scoreOffer,
-} from "@promos.monster/core";
+} from "@rastreia.promo/core";
 import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { internalMutation, internalQuery, mutation, query } from "./_generated/server";

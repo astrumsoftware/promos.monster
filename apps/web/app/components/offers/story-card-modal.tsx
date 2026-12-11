@@ -54,7 +54,7 @@ export function StoryCardModal({
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [dark, setDark] = useState(true);
-  const [handle, setHandle] = useState(initialHandle || "@promosmonster");
+  const [handle, setHandle] = useState(initialHandle || "@rastreiapromo");
 
   useEffect(() => {
     const canvas = canvasRef.current;

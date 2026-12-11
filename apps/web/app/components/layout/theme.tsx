@@ -2,8 +2,8 @@ import { Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 
 export type Theme = "light" | "dark";
-const STORAGE_KEY = "promos-monster:theme";
-const THEME_EVENT = "promos-monster:theme";
+const STORAGE_KEY = "rastreia-promo:theme";
+const THEME_EVENT = "rastreia-promo:theme";
 
 function getCurrentTheme(): Theme {
   if (typeof document === "undefined") return "light";

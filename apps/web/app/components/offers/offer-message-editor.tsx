@@ -1,6 +1,6 @@
-import { api } from "@promos.monster/backend/api";
-import type { Id } from "@promos.monster/backend/dataModel";
-import { formatOfferMessage } from "@promos.monster/core";
+import { api } from "@rastreia.promo/backend/api";
+import type { Id } from "@rastreia.promo/backend/dataModel";
+import { formatOfferMessage } from "@rastreia.promo/core";
 import { useAction, useMutation } from "convex/react";
 import { Check, MessageSquareText, Save, Send, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -18,8 +18,8 @@ export const MESSAGE_VARIABLES: Array<{ key: string; label: string; example: str
   { key: "{{bloco_cupom}}", label: "Bloco Cupom", example: "🏷️ Cupom: `JBL15`" },
   { key: "{{cupom}}", label: "Só o código", example: "JBL15" },
   { key: "{{link}}", label: "Link afiliado", example: "https://amzn.to/promos" },
-  { key: "{{marca}}", label: "Sua marca", example: "Promos Monster" },
-  { key: "{{vitrine}}", label: "Sua vitrine", example: "https://promos.monster" },
+  { key: "{{marca}}", label: "Sua marca", example: "Rastreia Promo" },
+  { key: "{{vitrine}}", label: "Sua vitrine", example: "https://rastreia.promo" },
 ];
 
 export const MESSAGE_PRESETS: Array<{ name: string; text: string }> = [
@@ -166,7 +166,7 @@ export function OfferMessageEditor({
       urlAffiliate: "https://www.amazon.com.br/dp/B0C1/?tag=seucanal-20",
     },
     template,
-    { brand: brandName || "Promos Monster", vitrine: "https://promos.monster" }
+    { brand: brandName || "Rastreia Promo", vitrine: "https://rastreia.promo" }
   );
 
   return (

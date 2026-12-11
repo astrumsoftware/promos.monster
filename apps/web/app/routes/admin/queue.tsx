@@ -1,6 +1,6 @@
-import { api } from "@promos.monster/backend/api";
-import type { Id } from "@promos.monster/backend/dataModel";
-import { NICHES, STORE_NAMES, formatBRL, type DetectedStore } from "@promos.monster/core";
+import { api } from "@rastreia.promo/backend/api";
+import type { Id } from "@rastreia.promo/backend/dataModel";
+import { NICHES, STORE_NAMES, formatBRL, type DetectedStore } from "@rastreia.promo/core";
 import { useAction, useMutation, useQuery } from "convex/react";
 import {
   ArrowRight,
@@ -48,7 +48,7 @@ function HowItWorksBanner() {
   const [open, setOpen] = useState(true);
   useEffect(() => {
     try {
-      if (localStorage.getItem("promos-monster:entendi:esteira") === "1") setOpen(false);
+      if (localStorage.getItem("rastreia-promo:entendi:esteira") === "1") setOpen(false);
     } catch {
       /* ignore */
     }
@@ -57,7 +57,7 @@ function HowItWorksBanner() {
   function dismiss() {
     setOpen(false);
     try {
-      localStorage.setItem("promos-monster:entendi:esteira", "1");
+      localStorage.setItem("rastreia-promo:entendi:esteira", "1");
     } catch {
       /* ignore */
     }

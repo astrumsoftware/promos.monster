@@ -5,7 +5,7 @@ import {
   extractUrlsFromText,
   isMLShowcase,
   storeHost,
-} from "@promos.monster/core";
+} from "@rastreia.promo/core";
 import { BlockedAddressError, safeFetch } from "./safeFetch";
 
 const UA_BROWSER =

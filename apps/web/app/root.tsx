@@ -24,11 +24,11 @@ export function loader({ context }: Route.LoaderArgs) {
   const convexUrl =
     context.cloudflare?.env?.VITE_CONVEX_URL ||
     import.meta.env.VITE_CONVEX_URL ||
-    "https://api.promos.monster";
+    "https://api.rastreia.promo";
   const convexSiteUrl =
     context.cloudflare?.env?.VITE_CONVEX_SITE_URL ||
     import.meta.env.VITE_CONVEX_SITE_URL ||
-    "https://auth.promos.monster";
+    "https://auth.rastreia.promo";
   return { convexUrl, convexSiteUrl };
 }
 
@@ -40,12 +40,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)" />
         <meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)" />
-        <link rel="icon" type="image/png" href="/logos/promos.monster.png" />
-        <link rel="apple-touch-icon" href="/logos/promos.monster.png" />
+        <link rel="icon" type="image/png" href="/logos/rastreia.promo.png" />
+        <link rel="apple-touch-icon" href="/logos/rastreia.promo.png" />
         <link rel="manifest" href="/manifest.webmanifest" />
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var t=localStorage.getItem("promos-monster:theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);var s=localStorage.getItem("promos-monster:sidebar");if(s==="collapsed"||s==="expanded")document.documentElement.dataset.sidebar=s;}catch(e){}`,
+            __html: `try{var t=localStorage.getItem("rastreia-promo:theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);var s=localStorage.getItem("rastreia-promo:sidebar");if(s==="collapsed"||s==="expanded")document.documentElement.dataset.sidebar=s;}catch(e){}`,
           }}
         />
         <Meta />

@@ -2,15 +2,15 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: convex-edge-caddy
-  namespace: promos-monster
+  namespace: rastreia-promo
 data:
   Caddyfile: |
-    api.promos.monster {
+    api.rastreia.promo {
       tls /etc/caddy/certs/tls.crt /etc/caddy/certs/tls.key
       reverse_proxy convex-backend:3210
     }
 
-    auth.promos.monster {
+    auth.rastreia.promo {
       tls /etc/caddy/certs/tls.crt /etc/caddy/certs/tls.key
       reverse_proxy convex-backend:3211
     }
@@ -19,7 +19,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: convex-edge
-  namespace: promos-monster
+  namespace: rastreia-promo
   labels:
     app.kubernetes.io/name: convex-edge
 spec:
@@ -90,7 +90,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: convex-api-public
-  namespace: promos-monster
+  namespace: rastreia-promo
   labels:
     app.kubernetes.io/name: convex-edge
   annotations:
@@ -115,7 +115,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: convex-auth-public
-  namespace: promos-monster
+  namespace: rastreia-promo
   labels:
     app.kubernetes.io/name: convex-edge
   annotations:

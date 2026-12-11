@@ -1,5 +1,5 @@
-import { api } from "@promos.monster/backend/api";
-import { STORE_NAMES, formatBRL, type DetectedStore } from "@promos.monster/core";
+import { api } from "@rastreia.promo/backend/api";
+import { STORE_NAMES, formatBRL, type DetectedStore } from "@rastreia.promo/core";
 import { ConvexHttpClient } from "convex/browser";
 import { useQuery } from "convex/react";
 import {
@@ -77,7 +77,7 @@ export default function BioPage({ loaderData }: Route.ComponentProps) {
   const [search, setSearch] = useState("");
   const [selectedStore, setSelectedStore] = useState("");
 
-  const brandHandle = config?.handle || config?.brandName || "@promosmonster";
+  const brandHandle = config?.handle || config?.brandName || "@rastreiapromo";
   const accentColor = config?.color || "#b45309";
   const accentFg = getContrastTextColor(accentColor);
   const configLoading = config === undefined;

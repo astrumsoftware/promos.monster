@@ -13,7 +13,7 @@ export type WebAuthClient = ReturnType<typeof createWebAuthClient>;
 
 const defaultSiteUrl =
   (typeof import.meta !== "undefined" && import.meta.env?.VITE_CONVEX_SITE_URL) ||
-  "https://auth.promos.monster";
+  "https://auth.rastreia.promo";
 
 export const authClient = createWebAuthClient(defaultSiteUrl);
 

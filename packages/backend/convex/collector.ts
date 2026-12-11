@@ -20,7 +20,7 @@ import {
   telegramPreviewUrl,
   type BrandAffiliateTags,
   type DetectedStore,
-} from "@promos.monster/core";
+} from "@rastreia.promo/core";
 import { v } from "convex/values";
 import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -649,7 +649,7 @@ async function collectPublicTelegram(
   try {
     const res = await safeFetch(telegramPreviewUrl(channelHandle), {
       signal: AbortSignal.timeout(10_000),
-      headers: { "User-Agent": "Mozilla/5.0 (compatible; promos-monster)", Accept: "text/html" },
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; rastreia-promo)", Accept: "text/html" },
     });
     if (!res.ok) {
       result.error = `HTTP ${res.status} ao ler o canal do Telegram.`;

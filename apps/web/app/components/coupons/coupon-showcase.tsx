@@ -1,4 +1,4 @@
-import { STORE_NAMES, type DetectedStore } from "@promos.monster/core";
+import { STORE_NAMES, type DetectedStore } from "@rastreia.promo/core";
 import { Check, ChevronDown, ChevronUp, Copy, Flag, Ticket } from "lucide-react";
 import { useState } from "react";
 import { STORE_STYLES, cleanInternalText, cleanPublicValidity } from "./coupon-art";

@@ -1,5 +1,5 @@
 {
-  "name": "promos.monster",
+  "name": "rastreia.promo",
   "private": true,
   "workspaces": {
     "packages": [
@@ -19,21 +19,21 @@
   "type": "module",
   "scripts": {
     "dev": "bun run --filter '*' dev",
-    "build": "bun run --filter @promos.monster/web build",
-    "ci:build": "bun run --filter @promos.monster/backend dev:setup && bun run --filter @promos.monster/web build",
-    "web:deploy": "bun run --filter @promos.monster/web deploy",
-    "web:preview": "bun run --filter @promos.monster/web preview",
-    "test": "bun run --filter @promos.monster/core test",
+    "build": "bun run --filter @rastreia.promo/web build",
+    "ci:build": "bun run --filter @rastreia.promo/backend dev:setup && bun run --filter @rastreia.promo/web build",
+    "web:deploy": "bun run --filter @rastreia.promo/web deploy",
+    "web:preview": "bun run --filter @rastreia.promo/web preview",
+    "test": "bun run --filter @rastreia.promo/core test",
     "check-types": "bun run --filter '*' check-types",
-    "dev:web": "bun run --filter @promos.monster/web dev",
-    "build:web": "bun run --filter @promos.monster/web build",
-    "dev:server": "bun run --filter @promos.monster/backend dev"
+    "dev:web": "bun run --filter @rastreia.promo/web dev",
+    "build:web": "bun run --filter @rastreia.promo/web build",
+    "dev:server": "bun run --filter @rastreia.promo/backend dev"
   },
   "dependencies": {
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@promos.monster/config": "workspace:*",
+    "@rastreia.promo/config": "workspace:*",
     "@types/node": "catalog:",
     "oxfmt": "^0.74.0",
     "oxlint": "^1.87.0",

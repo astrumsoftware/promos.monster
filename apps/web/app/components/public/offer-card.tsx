@@ -1,4 +1,4 @@
-import { STORE_NAMES, formatBRL, type DetectedStore } from "@promos.monster/core";
+import { STORE_NAMES, formatBRL, type DetectedStore } from "@rastreia.promo/core";
 import { ArrowUpRight, Check, Copy, Flame, Ticket, TrendingDown } from "lucide-react";
 import { STORE_STYLES } from "~/components/coupons/coupon-art";
 import { formatRelativeTime } from "./public-helpers";

@@ -1,5 +1,5 @@
-import { api } from "@promos.monster/backend/api";
-import type { Id } from "@promos.monster/backend/dataModel";
+import { api } from "@rastreia.promo/backend/api";
+import type { Id } from "@rastreia.promo/backend/dataModel";
 import { useMutation, useQuery } from "convex/react";
 import {
   Activity,
@@ -64,7 +64,7 @@ export default function AdminLandingPagesRoute() {
   }
 
   function copyPublicUrl(page: LandingPageRecord) {
-    const origin = typeof window !== "undefined" ? window.location.origin : "https://promos.monster";
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://rastreia.promo";
     const url = `${origin}/tg/${page.slug}`;
     void navigator.clipboard?.writeText(url);
     setCopiedId(page._id);

@@ -1,5 +1,5 @@
-import type { Id } from "@promos.monster/backend/dataModel";
-import { STORE_NAMES, formatBRL, type DetectedStore } from "@promos.monster/core";
+import type { Id } from "@rastreia.promo/backend/dataModel";
+import { STORE_NAMES, formatBRL, type DetectedStore } from "@rastreia.promo/core";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { NetworkBadge } from "./network-badges";

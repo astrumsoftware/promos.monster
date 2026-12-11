@@ -1,4 +1,4 @@
-import { api } from "@promos.monster/backend/api";
+import { api } from "@rastreia.promo/backend/api";
 import { useAction, useQuery } from "convex/react";
 import { Check, KeyRound, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";

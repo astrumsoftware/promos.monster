@@ -1,6 +1,6 @@
 {
-  "name": "Promos Monster",
-  "short_name": "Promos Monster",
+  "name": "Rastreia Promo",
+  "short_name": "Rastreia Promo",
   "description": "Achados verificados do dia com cupons ativos, menor preço histórico e alertas de queda de preço.",
   "lang": "pt-BR",
   "start_url": "/",
@@ -9,7 +9,7 @@
   "theme_color": "#b45309",
   "icons": [
     {
-      "src": "/logos/promos.monster.png",
+      "src": "/logos/rastreia.promo.png",
       "sizes": "400x400",
       "type": "image/png",
       "purpose": "any"

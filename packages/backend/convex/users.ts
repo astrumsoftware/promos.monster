@@ -1,7 +1,7 @@
 import type { GenericMutationCtx, GenericQueryCtx } from "convex/server";
 import { v } from "convex/values";
 import type { DataModel } from "./_generated/dataModel";
-import { mutation, query } from "./_generated/server";
+import { internalQuery, mutation, query } from "./_generated/server";
 import { authComponent } from "./auth";
 
 type AnyCtx = GenericQueryCtx<DataModel> | GenericMutationCtx<DataModel>;
@@ -112,7 +112,7 @@ export const viewer = query({
       email: authUser.email,
       name: profile?.name ?? authUser.name,
       role: profile?.role ?? "user",
-      vitrineName: String(vitrineRow?.value ?? "Promos Monster"),
+      vitrineName: String(vitrineRow?.value ?? "Rastreia Promo"),
       profile,
     };
   },
@@ -178,7 +178,7 @@ export const updateProfile = mutation({
     }
 
     if (args.vitrineName !== undefined && profile.role === "admin") {
-      const cleanVitrine = args.vitrineName.trim().slice(0, 120) || "Promos Monster";
+      const cleanVitrine = args.vitrineName.trim().slice(0, 120) || "Rastreia Promo";
       const existing = await ctx.db
         .query("settings")
         .withIndex("by_key", (q) => q.eq("key", "vitrineName"))
@@ -256,5 +256,18 @@ export const resetWorkspace = mutation({
       }
     }
     return { ok: true };
+  },
+});
+
+export const getAdminTelegramIdentitiesInternal = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    const profiles = await ctx.db.query("userProfiles").collect();
+    return profiles
+      .filter((p) => p.role === "admin")
+      .map((p) => ({
+        telegramChatId: p.telegramChatId,
+        telegramUsername: p.telegramUsername,
+      }));
   },
 });

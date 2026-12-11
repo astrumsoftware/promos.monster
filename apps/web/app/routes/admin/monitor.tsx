@@ -1,6 +1,6 @@
-import { api } from "@promos.monster/backend/api";
-import type { Id } from "@promos.monster/backend/dataModel";
-import { STORE_NAMES, formatBRL, type DetectedStore } from "@promos.monster/core";
+import { api } from "@rastreia.promo/backend/api";
+import type { Id } from "@rastreia.promo/backend/dataModel";
+import { STORE_NAMES, formatBRL, type DetectedStore } from "@rastreia.promo/core";
 import { useAction, useMutation, useQuery } from "convex/react";
 import { Activity, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -56,7 +56,7 @@ export default function AdminMonitorPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader subtitle="Produtos monitorados por administradores, usuários Web e usuários do Bot no Telegram." />
+      <PageHeader subtitle="Produtos monitorados por administradores (painel e Bot Admin do Telegram via Firecrawl) e usuários Web." />
 
       <Card>
         <CardHeader>

@@ -1,6 +1,6 @@
-# promos.monster
+# rastreia.promo
 
-Promos Monster is a multi-channel prices comparison and offers tracking platform.
+Rastreia Promo is a multi-channel prices comparison and offers tracking platform.
 
 ## Development
 
@@ -20,13 +20,13 @@ bun run build
 - Web;
 
 ### WhatsApp Channels
-Join our WhatsApp channel to receive the latest promotions and offers: [@promosmonster](https://whatsapp.com/channel/0029VbETNtN9mrGVcIZ7Bg0H)
+Join our WhatsApp channel to receive the latest promotions and offers: [@rastreiapromo](https://whatsapp.com/channel/0029VbETNtN9mrGVcIZ7Bg0H)
 
 ### Telegram Channel
-Join our Telegram channel to receive the latest promotions and offers: [@promosmonster](https://t.me/promosmonster)
+Join our Telegram channel to receive the latest promotions and offers: [@rastreiapromo](https://t.me/rastreiapromo)
 
 ### Telegram Bot
-Track offers in specific products or categories: [@PromosMonsterBot](https://t.me/PromosMonsterBot)
+Track offers in specific products or categories: [@RastreiaPromoBot](https://t.me/RastreiaPromoBot)
 
 ### Web
-Track offers in specific products or categories, curated offers, purchase guides, products and prices comparison and more: [promos.monster](https://promos.monster)
+Track offers in specific products or categories, curated offers, purchase guides, products and prices comparison and more: [rastreia.promo](https://rastreia.promo)

@@ -1,5 +1,5 @@
-import { api } from "@promos.monster/backend/api";
-import type { Id } from "@promos.monster/backend/dataModel";
+import { api } from "@rastreia.promo/backend/api";
+import type { Id } from "@rastreia.promo/backend/dataModel";
 import { useAction, useMutation, useQuery } from "convex/react";
 import { Check, Eye, Plus, Radio, Sparkles, Ticket } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -76,7 +76,7 @@ export default function AdminCouponsPage() {
     [couponConfig, pattern, primaryBrand]
   );
 
-  const handle = primaryBrand?.handle || operational?.brandHandle || "@promosmonster";
+  const handle = primaryBrand?.handle || operational?.brandHandle || "@rastreiapromo";
   const projectLogoUrl = primaryBrand?.logoUrl || operational?.logoUrl || "";
 
   async function handleCapture() {

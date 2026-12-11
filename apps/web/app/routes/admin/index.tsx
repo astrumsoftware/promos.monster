@@ -1,5 +1,5 @@
-import { api } from "@promos.monster/backend/api";
-import { STORE_NAMES, formatBRL, isValidTag, type DetectedStore } from "@promos.monster/core";
+import { api } from "@rastreia.promo/backend/api";
+import { STORE_NAMES, formatBRL, isValidTag, type DetectedStore } from "@rastreia.promo/core";
 import { useMutation, useQuery } from "convex/react";
 import {
   Activity,
@@ -22,7 +22,7 @@ import { PageHeader } from "~/components/ui/page-header";
 import { Switch } from "~/components/ui/switch";
 
 export function meta() {
-  return [{ title: "Painel Admin · Promos Monster" }];
+  return [{ title: "Painel Admin · Rastreia Promo" }];
 }
 
 const DEFAULT_STORE_STYLE = { bg: "#181614", logo: "", lightPill: false };
@@ -162,7 +162,7 @@ export default function AdminDashboardPage() {
       id: "daily-summary",
       badge: isProduction ? "Em produção" : "Simulação",
       context: `Janela ${schedStart}–${schedEnd}`,
-      title: "Operação em dia hoje no Promos Monster.",
+      title: "Operação em dia hoje no Rastreia Promo.",
       description: `${activeSources} fontes ativas monitorando promoções e ${totalSentToday} disparos realizados até agora.`,
       ctaLabel: "Abrir Esteira",
       ctaHref: "/admin/queue",

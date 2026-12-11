@@ -10,7 +10,7 @@ import {
   storeFromLink,
   subIdFromDestination,
   type DetectedStore,
-} from "@promos.monster/core";
+} from "@rastreia.promo/core";
 import { v } from "convex/values";
 import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -81,7 +81,7 @@ async function buildChannelUrl(
           }
         }
         const generated = await generateShopeeShortLink(u.toString(), settings.shopeeCreds, [
-          "promosmonster",
+          "rastreiapromo",
           subId,
         ]);
         storeUrl = generated.ok ? generated.link : url;
@@ -677,7 +677,7 @@ export const testTelegramChannel = action({
     const sent = await sendTelegramMessage(
       bundle.channel.botToken || "",
       bundle.channel.destinationId,
-      "✅ *Promos Monster conectado!*\nCanal configurado e pronto para receber ofertas.",
+      "✅ *Rastreia Promo conectado!*\nCanal configurado e pronto para receber ofertas.",
       ""
     );
     return { ...sent, ...(botUsername ? { botUsername } : {}) };
@@ -701,7 +701,7 @@ export const testWebhookChannel = action({
       endpoint,
       bundle.channel.destinationId,
       bundle.channel.botToken,
-      "✅ Promos Monster conectado! Teste de webhook.",
+      "✅ Rastreia Promo conectado! Teste de webhook.",
       "",
       { test: true }
     );

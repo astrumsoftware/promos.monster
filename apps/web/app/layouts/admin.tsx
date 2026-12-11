@@ -1,5 +1,5 @@
-import { api } from "@promos.monster/backend/api";
-import { isValidTag } from "@promos.monster/core";
+import { api } from "@rastreia.promo/backend/api";
+import { isValidTag } from "@rastreia.promo/core";
 import { useConvexAuth, useQuery } from "convex/react";
 import { Link, Outlet, useNavigate } from "react-router";
 import { Sidebar } from "~/components/layout/sidebar";
@@ -52,9 +52,9 @@ function AdminShell({
         health={health}
         testMode={Boolean(settings?.testMode)}
         hasRealTag={hasRealTag}
-        operationName={settings?.vitrineName || "Promos Monster"}
+        operationName={settings?.vitrineName || "Rastreia Promo"}
         monitorsHit={monitorsHit}
-        brandHandle={settings?.brandHandle || "@promosmonster"}
+        brandHandle={settings?.brandHandle || "@rastreiapromo"}
         logoUrl={settings?.logoUrl || ""}
         adminEmail={adminEmail}
         onSignOut={onSignOut}

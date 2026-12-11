@@ -2,21 +2,30 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: convex-backend
-  namespace: promos-monster
+  namespace: rastreia-promo
 data:
-  CONVEX_CLOUD_ORIGIN: https://api.promos.monster
-  CONVEX_SITE_ORIGIN: https://auth.promos.monster
+  CONVEX_CLOUD_ORIGIN: https://api.rastreia.promo
+  CONVEX_SITE_ORIGIN: https://auth.rastreia.promo
+  AWS_REGION: auto
+  AWS_S3_DISABLE_CHECKSUMS: "true"
+  AWS_S3_DISABLE_SSE: "true"
+  AWS_S3_FORCE_PATH_STYLE: "true"
   DISABLE_METRICS_ENDPOINT: "true"
   DOCUMENT_RETENTION_DELAY: "172800"
-  INSTANCE_NAME: convex-promos-monster
+  INSTANCE_NAME: convex-rastreia-promo
   RUST_LOG: info
+  S3_STORAGE_EXPORTS_BUCKET: rastreia-convex-exports
+  S3_STORAGE_FILES_BUCKET: rastreia-convex-files
+  S3_STORAGE_MODULES_BUCKET: rastreia-convex-modules
+  S3_STORAGE_SEARCH_BUCKET: rastreia-convex-search
+  S3_STORAGE_SNAPSHOT_IMPORTS_BUCKET: rastreia-convex-snapshot-imports
   TMPDIR: /convex/data/tmp
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: convex-backend
-  namespace: promos-monster
+  namespace: rastreia-promo
   labels:
     app.kubernetes.io/name: convex-backend
 spec:
@@ -37,7 +46,7 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: convex-data
-  namespace: promos-monster
+  namespace: rastreia-promo
 spec:
   accessModes:
     - ReadWriteOnce
@@ -50,7 +59,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: convex-backend
-  namespace: promos-monster
+  namespace: rastreia-promo
   labels:
     app.kubernetes.io/name: convex-backend
 spec:
@@ -91,6 +100,21 @@ spec:
                 secretKeyRef:
                   name: convex-backend
                   key: INSTANCE_SECRET
+            - name: S3_ENDPOINT_URL
+              valueFrom:
+                secretKeyRef:
+                  name: convex-backend
+                  key: S3_ENDPOINT_URL
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: convex-backend
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: convex-backend
+                  key: AWS_SECRET_ACCESS_KEY
           volumeMounts:
             - name: data
               mountPath: /convex/data

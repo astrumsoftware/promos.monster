@@ -1,4 +1,4 @@
-import { formatBRL } from "@promos.monster/core";
+import { formatBRL } from "@rastreia.promo/core";
 import { useState } from "react";
 
 export interface DailySeriesPoint {

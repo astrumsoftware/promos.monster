@@ -6,14 +6,15 @@ import {
   detectStore,
   extractDedupHash,
   formatBRL,
-} from "@promos.monster/core";
+} from "@rastreia.promo/core";
 import { v } from "convex/values";
 import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { ActionCtx } from "./_generated/server";
 import { action, internalAction } from "./_generated/server";
+import { scrapeOfferProductWithFirecrawl } from "./lib/firecrawl";
 import { finalizeAffiliateLink } from "./lib/shopee";
-import { extractUrlMetadata, unshortenUrl } from "./lib/unshorten";
+import { extractProductFromMLShowcase, extractUrlMetadata, unshortenUrl } from "./lib/unshorten";
 
 async function sendTelegramBotDM(
   token: string,
@@ -66,6 +67,19 @@ async function inspectAndNormalizeUrl(rawUrl: string) {
   return { targetUrl, store, meta, title, hashDedup };
 }
 
+async function inspectAndNormalizeAdminUrl(ctx: ActionCtx, rawUrl: string) {
+  let targetUrl = (await unshortenUrl(rawUrl.trim())) || rawUrl.trim();
+  if (/mercadoli[vb]re\.com(\.[a-z]{2})?\/social\//i.test(targetUrl)) {
+    const product = await extractProductFromMLShowcase(targetUrl);
+    if (product) targetUrl = product;
+  }
+  const store = detectStore(targetUrl);
+  const scraped = await scrapeOfferProductWithFirecrawl(ctx, targetUrl);
+  const title = scraped.title || "Produto monitorado";
+  const hashDedup = extractDedupHash(targetUrl, title);
+  return { targetUrl, store, scraped, title, hashDedup };
+}
+
 export async function runSingleMonitorCheck(
   ctx: ActionCtx,
   monitorId: Id<"priceMonitors">
@@ -79,7 +93,16 @@ export async function runSingleMonitorCheck(
   const monitor = await ctx.runQuery(internal.monitors.getMonitorByIdInternal, { id: monitorId });
   if (!monitor) return null;
 
-  const meta = await extractUrlMetadata(monitor.url);
+  const isAdminMonitor = !monitor.subscriberId;
+  const meta = isAdminMonitor
+    ? await scrapeOfferProductWithFirecrawl(ctx, monitor.url).then((res) => ({
+        pageTitle: res.title,
+        imageUrl: res.imageUrl,
+        currentPrice: res.price,
+        oldPrice: res.oldPrice ?? 0,
+      }))
+    : await extractUrlMetadata(monitor.url);
+
   const check = await ctx.runMutation(internal.monitors.recordMonitorCheckInternal, {
     monitorId: monitor._id,
     title: meta.pageTitle || monitor.title,
@@ -137,7 +160,7 @@ export async function runSingleMonitorCheck(
         coupon: "",
         urlOriginal: monitor.url,
         urlAffiliate: affiliateUrl,
-        imageUrl: meta.imageUrl || monitor.imageUrl,
+        imageUrl: check.imageUrl,
         hashDedup: monitor.hashDedup,
         originLabel: "Monitor de Preço",
         originalText: `[Monitor] ${monitor.title} por ${formatBRL(check.currentPrice)}`,
@@ -177,7 +200,7 @@ export async function runSingleMonitorCheck(
             botToken,
             subscriber.telegramChatId,
             lines,
-            meta.imageUrl || monitor.imageUrl,
+            check.imageUrl,
             {
               inline_keyboard: [
                 [{ text: "❌ Parar de rastrear", callback_data: `untrack:${monitor._id}` }],
@@ -210,6 +233,44 @@ export async function runSingleMonitorCheck(
               status: "pending",
               detail: `Aguardando envio de e-mail para ${subscriber.email || ""}`,
             });
+          }
+        }
+      }
+    } else {
+      const [botConfig, adminProfiles] = await Promise.all([
+        ctx.runQuery(internal.settings.getTelegramBotConfigInternal, {}),
+        ctx.runQuery(internal.users.getAdminTelegramIdentitiesInternal, {}),
+      ]);
+      if (botConfig.token) {
+        const numericChatIds = new Set<string>();
+        for (const id of botConfig.adminIds) {
+          if (/^\d+$/.test(id)) numericChatIds.add(id);
+        }
+        for (const p of adminProfiles) {
+          if (p.telegramChatId && /^\d+$/.test(p.telegramChatId.trim())) {
+            numericChatIds.add(p.telegramChatId.trim());
+          }
+        }
+        if (numericChatIds.size > 0) {
+          const lines = [
+            check.targetHit ? "🎯 *Monitor Admin: Preço alvo atingido!*" : "📉 *Monitor Admin: Preço caiu!*",
+            "",
+            `*${monitor.title || meta.pageTitle}*`,
+            `💰 Agora: *${formatBRL(check.currentPrice)}*${
+              check.previousPrice > check.currentPrice
+                ? ` (antes ${formatBRL(check.previousPrice)})`
+                : ""
+            }`,
+            monitor.targetPrice > 0 ? `🎯 Alvo: ${formatBRL(monitor.targetPrice)}` : null,
+            offerId ? "✅ Oferta aprovada criada na esteira." : null,
+            "",
+            `🛒 ${affiliateUrl}`,
+          ]
+            .filter(Boolean)
+            .join("\n");
+
+          for (const adminChatId of numericChatIds) {
+            await sendTelegramBotDM(botConfig.token, adminChatId, lines, check.imageUrl);
           }
         }
       }
@@ -265,15 +326,15 @@ export const addAdminMonitor = action({
     const viewer = await ctx.runQuery(api.users.viewer, {});
     if (!viewer || viewer.role !== "admin") throw new Error("FORBIDDEN");
 
-    const inspected = await inspectAndNormalizeUrl(args.url);
+    const inspected = await inspectAndNormalizeAdminUrl(ctx, args.url);
     return await ctx.runMutation(internal.monitors.createMonitorInternal, {
       brandId: args.brandId,
       title: args.title?.trim() || inspected.title,
       url: inspected.targetUrl,
       store: inspected.store,
-      imageUrl: inspected.meta.imageUrl,
+      imageUrl: inspected.scraped.imageUrl,
       hashDedup: inspected.hashDedup,
-      currentPrice: inspected.meta.currentPrice,
+      currentPrice: inspected.scraped.price,
       targetPrice: Math.max(0, args.targetPrice ?? 0),
       notifyOnDrop: true,
     });

@@ -1,5 +1,5 @@
-import { api } from "@promos.monster/backend/api";
-import type { Id } from "@promos.monster/backend/dataModel";
+import { api } from "@rastreia.promo/backend/api";
+import type { Id } from "@rastreia.promo/backend/dataModel";
 import { useAction, useMutation, useQuery } from "convex/react";
 import {
   Bot,
@@ -414,7 +414,7 @@ export default function AdminConnectionsPage() {
                   required
                   value={destinationId}
                   onChange={(e) => setDestinationId(e.target.value)}
-                  placeholder="@promosmonster ou -100123456789"
+                  placeholder="@rastreiapromo ou -100123456789"
                   className="field-input font-mono text-sm"
                 />
               </div>

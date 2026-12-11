@@ -1,7 +1,7 @@
 "use node";
 
 import crypto from "node:crypto";
-import type { DetectedStore } from "@promos.monster/core";
+import type { DetectedStore } from "@rastreia.promo/core";
 
 const SHOPEE_ENDPOINT = "https://open-api.affiliate.shopee.com.br/graphql";
 const shortLinkCache = new Map<string, string>();
@@ -55,7 +55,7 @@ export async function queryShopeeGraphQL<T>(
 export async function generateShopeeShortLink(
   originUrl: string,
   cred: ShopeeCredentials | null,
-  subIds: string[] = ["promosmonster"]
+  subIds: string[] = ["rastreiapromo"]
 ): Promise<{ ok: true; link: string } | { ok: false; error: string }> {
   if (!cred?.appId || !cred.secret) {
     return { ok: false, error: "AppID e Secret da Shopee não configurados." };

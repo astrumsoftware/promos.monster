@@ -1,8 +1,10 @@
-import { NICHES_BY_ID } from "@promos.monster/core";
+import { NICHES_BY_ID } from "@rastreia.promo/core";
 import { v } from "convex/values";
-import type { Doc } from "./_generated/dataModel";
+import { internal } from "./_generated/api";
+import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
+import { isCdnImageUrl, isMirrorableExternalImageUrl } from "./lib/cdnUrl";
 import { requireAdmin, requireUserProfile } from "./users";
 
 async function findWebSubscriber(ctx: QueryCtx, userId: string) {
@@ -421,6 +423,11 @@ export const createMonitorInternal = internalMutation({
         createdAt: now,
       });
     }
+    if (isMirrorableExternalImageUrl(args.imageUrl)) {
+      await ctx.scheduler.runAfter(0, internal.imageStorage.mirrorMonitorImageInternal, {
+        monitorId: id,
+      });
+    }
     return (await ctx.db.get(id))!;
   },
 });
@@ -555,14 +562,28 @@ export const recordMonitorCheckInternal = internalMutation({
     const priceDropped = previousPrice > 0 && currentPrice > 0 && currentPrice < previousPrice;
     const status = targetHit ? "target_hit" : "monitoring";
 
+    const incomingImage = args.imageUrl.trim();
+    const alreadyMirroredSameSource =
+      isCdnImageUrl(monitor.imageUrl) &&
+      (!incomingImage || incomingImage === monitor.imageSourceUrl || incomingImage === monitor.imageUrl);
+    const nextImageUrl = alreadyMirroredSameSource
+      ? monitor.imageUrl
+      : incomingImage || monitor.imageUrl;
+
     await ctx.db.patch(monitor._id, {
       title: monitor.title || args.title || "Produto monitorado",
-      imageUrl: args.imageUrl || monitor.imageUrl,
+      imageUrl: nextImageUrl,
       currentPrice,
       lowestPrice,
       status,
       lastCheckedAt: now,
     });
+
+    if (!alreadyMirroredSameSource && isMirrorableExternalImageUrl(nextImageUrl)) {
+      await ctx.scheduler.runAfter(0, internal.imageStorage.mirrorMonitorImageInternal, {
+        monitorId: monitor._id,
+      });
+    }
 
     if (currentPrice > 0) {
       await ctx.db.insert("priceHistory", {
@@ -578,6 +599,7 @@ export const recordMonitorCheckInternal = internalMutation({
     return {
       previousPrice,
       currentPrice,
+      imageUrl: nextImageUrl,
       targetHit,
       priceDropped,
       shouldNotify,
@@ -657,5 +679,89 @@ export const recordAlertDeliveryInternal = internalMutation({
       ...args,
       createdAt: Date.now(),
     });
+  },
+});
+
+export const patchImageUrlInternal = internalMutation({
+  args: {
+    id: v.id("priceMonitors"),
+    imageUrl: v.string(),
+    imageSourceUrl: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const existing = await ctx.db.get(args.id);
+    if (!existing) return;
+    await ctx.db.patch(args.id, {
+      imageUrl: args.imageUrl,
+      ...(args.imageSourceUrl !== undefined ? { imageSourceUrl: args.imageSourceUrl } : {}),
+    });
+  },
+});
+
+export const listExternalImageMonitorsInternal = internalQuery({
+  args: {
+    cdnPrefix: v.string(),
+    limit: v.number(),
+  },
+  handler: async (ctx, args) => {
+    const scanLimit = Math.max(args.limit * 5, 500);
+    const docs = await ctx.db.query("priceMonitors").order("desc").take(scanLimit);
+    const out: Array<{
+      _id: Id<"priceMonitors">;
+      imageUrl: string;
+      imageSourceUrl?: string;
+    }> = [];
+    for (const m of docs) {
+      const url = m.imageUrl.trim();
+      if (!/^https?:\/\//i.test(url)) continue;
+      if (url.startsWith(args.cdnPrefix)) continue;
+      out.push({
+        _id: m._id,
+        imageUrl: url,
+        imageSourceUrl: m.imageSourceUrl,
+      });
+      if (out.length >= args.limit) break;
+    }
+    return out;
+  },
+});
+
+export const listAdminMonitorsInternal = internalQuery({
+  args: { limit: v.optional(v.number()) },
+  handler: async (ctx, args) => {
+    const all = await ctx.db.query("priceMonitors").collect();
+    return all
+      .filter((m) => !m.subscriberId)
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, Math.min(50, args.limit ?? 15));
+  },
+});
+
+export const updateAdminMonitorTargetInternal = internalMutation({
+  args: {
+    monitorId: v.id("priceMonitors"),
+    targetPrice: v.number(),
+    notifyOnDrop: v.boolean(),
+  },
+  handler: async (ctx, args) => {
+    const m = await ctx.db.get(args.monitorId);
+    if (!m || m.subscriberId) return null;
+    const targetPrice = Math.max(0, args.targetPrice);
+    const status =
+      m.currentPrice > 0 && targetPrice > 0 && m.currentPrice <= targetPrice
+        ? "target_hit"
+        : "monitoring";
+    await ctx.db.patch(m._id, { targetPrice, notifyOnDrop: args.notifyOnDrop, status });
+    return await ctx.db.get(m._id);
+  },
+});
+
+export const removeAdminMonitorInternal = internalMutation({
+  args: { monitorId: v.id("priceMonitors") },
+  handler: async (ctx, args) => {
+    const m = await ctx.db.get(args.monitorId);
+    if (!m || m.subscriberId) return false;
+    await ctx.db.delete(m._id);
+    return true;
   },
 });
